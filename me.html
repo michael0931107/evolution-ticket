@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVOLUTION 我的訂單</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#0B0505;--panel:#170909;--line:#3A1716;--red:#B3201C;--txt:#F4EEE8;--mute:#C9AEAB;--sel:#FFD166}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--txt);font-family:'Noto Sans TC',sans-serif;font-size:15px;line-height:1.6}
+  .wrap{max-width:900px;margin:0 auto;padding:0 16px 60px}
+  .stripe{height:10px;background:var(--red)}.stripe2{height:4px;width:70%;background:var(--red);margin-top:5px}
+  header{text-align:center;padding:24px 0 6px}
+  header .logo{width:150px}
+  header .title{width:min(460px,88%);display:block;margin:8px auto}
+  h1{font-size:22px;letter-spacing:4px;margin:6px 0}
+  .card{background:var(--panel);border:1px solid var(--line);padding:18px;margin-bottom:16px}
+  .who{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+  .badge{display:inline-block;padding:2px 10px;font-size:13px;font-weight:700;border-radius:999px}
+  .b-pend{background:#F4A261;color:#1A0808}.b-paid{background:#7BD88F;color:#0B2410}.b-dead{background:#444;color:#ddd}
+  .oh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .oh b{font-family:Montserrat,sans-serif;font-size:18px}
+  table{width:100%;border-collapse:collapse}
+  td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .r{text-align:right}.mute{color:var(--mute)}.small{font-size:13px}
+  .ph{margin-top:8px;padding:10px;background:#0e0707;border:1px dashed #5A2A28}
+  .ph .row{display:flex;gap:6px;margin-top:6px}
+  input,select{background:#0e0707;color:var(--txt);border:1px solid #5A2A28;padding:9px 10px;font:inherit;width:100%}
+  button{font:inherit;cursor:pointer}
+  .btn{background:var(--red);color:#fff;border:0;padding:10px 18px;font-weight:700}
+  .ghost{background:transparent;color:var(--txt);border:1px solid var(--line);padding:8px 12px;white-space:nowrap}
+  .ok{color:#7BD88F}.warn{color:var(--sel)}
+  a{color:var(--txt)}
+  .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#fff;color:#1A0808;padding:10px 18px;font-weight:700;z-index:50;display:none;max-width:90%}
+  .loading{position:fixed;inset:0;background:rgba(11,5,5,.7);z-index:40;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .hide{display:none !important}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal .box{background:var(--panel);max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:18px}
+  .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
+  .gal div{position:relative;aspect-ratio:3/4;background-size:cover;background-position:center;user-select:none;-webkit-user-select:none;cursor:pointer;outline:1px solid var(--line)}
+  .gal div:hover{outline:2px solid var(--sel)}
+  .gal div::after{content:'';position:absolute;inset:0}
+  .gal span{position:absolute;left:0;right:0;bottom:0;background:rgba(11,5,5,.85);color:#fff;font:600 13px Montserrat,sans-serif;padding:4px 6px;z-index:1;text-align:center}
+</style>
+</head>
+<body oncontextmenu="return false">
+<div class="stripe"></div><div class="stripe2"></div>
+<div class="wrap">
+  <header>
+    <img class="logo" src="assets/logo.png" alt="MIXCIN Dance Academy">
+    <img class="title" src="assets/title.png" alt="EVOLUTION">
+    <h1>我的訂單</h1>
+  </header>
+  <div id="main"><div class="card mute" style="text-align:center">讀取中…</div></div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="loading hide" id="loading">處理中…</div>
+<div class="modal hide" id="modal" onclick="if(event.target===this)this.classList.add('hide')"><div class="box">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">選擇照片檔號</h2><button class="ghost" onclick="$('modal').classList.add('hide')">關閉</button></div>
+  <div class="small mute">預覽圖為浮水印縮圖，點選照片即可帶入檔號。</div>
+  <div id="galStu" style="margin:10px 0"></div>
+  <div class="gal" id="gal"></div>
+</div></div>
+
+<script>
+const TOKEN = (new URLSearchParams(location.search).get('t') || '').replace(/[^A-Za-z0-9_\-.]/g, '');
+const LOGIN_URL = 'https://script.google.com/macros/s/AKfycbxyt-SboO8CMlUBwu27fc-SdDm78mV-egfaI0M97vltUtKx6nnEsLhFYSQNhDWqynuX/exec';
+const $ = id => document.getElementById(id);
+let D = null;
+function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3200); }
+function busy(b) { $('loading').classList.toggle('hide', !b); }
+function money(n) { return 'NT$' + Number(n).toLocaleString(); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const API_URL = 'https://script.google.com/macros/s/AKfycbwxqQ9fzCBbCXztC0SnKeTgNq0Ktys_azQoRElAY3vy0gbgIanDN1CO1MTIiocKjyrg/exec';
+function call(fn, ...args) {
+  return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+    .then(r => { if (!r.ok) throw new Error('伺服器錯誤 ' + r.status); return r.json(); })
+    .then(j => { if (!j.ok) throw new Error(j.error || '伺服器錯誤'); return j.data; });
+}
+function parseCodes(v) { return String(v || '').split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean); }
+
+function relogin(msg) {
+  $('main').innerHTML = '<div class="card" style="text-align:center"><div style="margin-bottom:14px">' + esc(msg || '請先用 Google 帳號登入') + '</div>' +
+    '<a class="btn" style="display:inline-block;text-decoration:none" href="' + esc(LOGIN_URL) + '" target="_top">用 Google 登入</a></div>';
+}
+
+function load() {
+  if (!TOKEN) return relogin();
+  busy(true);
+  call('getMyOrders', TOKEN).then(r => { busy(false); if (!r.ok) return relogin(r.msg); D = r; render(); })
+    .catch(e => { busy(false); toast('讀取失敗：' + e.message); });
+}
+
+function badge(st) { const cls = st === '已付款' ? 'b-paid' : st === '待審核' ? 'b-pend' : 'b-dead'; return '<span class="badge ' + cls + '">' + esc(st) + '</span>'; }
+
+function render() {
+  let h = '<div class="card who"><div>已登入：<b style="color:var(--txt)">' + esc(D.email) + '</b></div><a href="' + esc(LOGIN_URL) + '" target="_top" class="small">切換帳號</a></div>';
+  h += '<div class="card small">' +
+    (D.deadline ? '照片檔號填寫截止：<b class="warn">' + esc(D.deadline) + '</b>' + (D.closed ? '（已截止，僅能查看）' : '') + '<br>' : '') +
+    'A 區票券贈送的個人照電子檔與個人小卡吊飾組使用<b>同一張照片</b>，只需填一個檔號。檔號經我們確認後（顯示 🔒）就無法再修改。</div>';
+  if (!D.orders.length) {
+    h += '<div class="card" style="text-align:center">找不到這個 Google 帳號的訂單。<div class="small mute" style="margin-top:6px">訂單是依購票時填寫的 Email 查詢，請確認登入的帳號與購票 Email 相同。' + (D.contact ? '<br>如有問題請聯絡：' + esc(D.contact) : '') + '</div></div>';
+    $('main').innerHTML = h; return;
+  }
+  D.orders.forEach((o, oi) => {
+    let rows = '', editable = false;
+    o.items.forEach((it, ii) => {
+      const label = it.type === '票券' ? it.show + '｜' + seatLabel(it.name) + '（' + it.code + ' 區）' : esc(it.name) + (it.show ? '［' + it.show + '］' : '') + ' x' + it.qty;
+      let ph = '';
+      if (it.photo) {
+        const p = it.photo, id = 'c_' + oi + '_' + ii;
+        const state = p.confirmed ? '<span class="ok">🔒 已確認</span>' : (p.codes.length ? '' : '<span class="warn">尚未填寫</span>');
+        ph = '<div class="ph"><div class="small">' + esc(p.kind) + (p.need > 1 ? '｜可填 ' + p.need + ' 個檔號' : '') + '　' + state + '</div>' +
+          (p.editable
+            ? '<div class="row"><input type="text" id="' + id + '" data-row="' + it.row + '" data-need="' + p.need + '" value="' + esc(p.codes.join('、')) + '" placeholder="照片檔號' + (p.need > 1 ? '，多個用、分隔' : '') + '"><button class="ghost" onclick="openGallery(\'' + id + '\')">瀏覽照片</button></div>'
+            : '<div style="margin-top:4px;font-family:Montserrat,sans-serif">' + (p.codes.length ? esc(p.codes.join('、')) : '—') + '</div>') + '</div>';
+        if (p.editable) editable = true;
+      }
+      rows += '<tr><td>' + label + (it.ticket ? '<div class="small mute">票券編號 ' + esc(it.ticket) + '</div>' : '') + ph + '</td><td class="r">' + money(it.amount) + '</td></tr>';
+    });
+    h += '<div class="card"><div class="oh"><div><b>' + esc(o.id) + '</b>　' + badge(o.status) + '</div><div class="small mute">' + esc(o.time) + '</div></div>' +
+      '<table>' + rows + '<tr><td><b>總計</b></td><td class="r"><b>' + money(o.total) + '</b></td></tr></table>' +
+      (o.status === '待審核' ? '<div class="small mute" style="margin-top:8px">我們正在核對匯款，確認後會寄出電子票券。</div>' : '') +
+      (editable ? '<div style="text-align:right;margin-top:12px"><button class="btn" onclick="save(' + oi + ')">儲存照片檔號</button></div>' : '') + '</div>';
+  });
+  $('main').innerHTML = h;
+}
+
+function seatLabel(key) { const p = String(key).split('-'); return p[0].charAt(0) + '樓 ' + p[0].charAt(1) + ' 排 ' + p[1] + ' 號'; }
+
+function save(oi) {
+  const inputs = [...document.querySelectorAll('input[id^="c_' + oi + '_"]')];
+  const updates = [];
+  for (const el of inputs) {
+    const codes = parseCodes(el.value); const need = Number(el.dataset.need);
+    if (codes.length > need) { toast('最多填 ' + need + ' 個檔號'); el.focus(); return; }
+    updates.push({ row: Number(el.dataset.row), codes: codes });
+  }
+  busy(true);
+  call('savePhotoCodes', TOKEN, updates).then(r => {
+    busy(false);
+    if (!r.ok) { if (r.expired) return relogin(r.msg); toast(r.msg); return; }
+    toast('已儲存'); load();
+  }).catch(e => { busy(false); toast('儲存失敗：' + e.message); });
+}
+
+let GAL_TARGET = null;
+function openGallery(target) {
+  GAL_TARGET = target;
+  const list = D.students || [];
+  $('galStu').innerHTML = list.length
+    ? '<select id="galSel" onchange="loadGal(this.value)"><option value="">請先選擇學員</option>' + list.map(s => '<option value="' + esc(s.id) + '">' + esc(s.id + ' ' + s.name + (s.group ? '（' + s.group + '）' : '')) + '</option>').join('') + '</select>'
+    : '<div style="display:flex;gap:8px"><input type="text" id="galSel" placeholder="輸入學員編號"><button class="ghost" onclick="loadGal($(\'galSel\').value)">查看</button></div>';
+  $('gal').innerHTML = '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">請先選擇學員</div>';
+  $('modal').classList.remove('hide');
+}
+function loadGal(v) {
+  v = String(v || '').trim(); if (!v) return;
+  busy(true);
+  call('getPreviews', v).then(list => {
+    busy(false);
+    $('gal').innerHTML = list.length
+      ? list.map(x => '<div data-code="' + esc(x.code) + '" onclick="pickCode(this.dataset.code)" style="background-image:url(\'' + x.src + '\')"><span>' + esc(x.code) + '</span></div>').join('')
+      : '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">這位學員的預覽照片尚未上傳</div>';
+  }).catch(e => { busy(false); toast('讀取失敗：' + e.message); });
+}
+function pickCode(code) {
+  const el = $(GAL_TARGET); if (!el) return;
+  const need = Number(el.dataset.need || 1);
+  let arr = parseCodes(el.value);
+  if (need === 1) arr = [code];
+  else { if (arr.length >= need) { toast('最多 ' + need + ' 個檔號'); return; } arr.push(code); }
+  el.value = arr.join('、');
+  $('modal').classList.add('hide'); toast('已帶入檔號 ' + code + '，記得按「儲存照片檔號」');
+}
+
+load();
+</script>
+</body>
+</html>

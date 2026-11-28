@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 MIXCIN EVOLUTION 售票</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#0B0505;--panel:#170909;--line:#3A1716;--red:#B3201C;--txt:#F4EEE8;--mute:#C9AEAB;
+    --A:#E8392F;--B:#8C1C1E;--C:#4E2426;--VIP:#F4EEE8;--sel:#FFD166;--seat:23px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--txt);font-family:'Noto Sans TC',sans-serif;font-size:15px;line-height:1.6}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 140px}
+  .stripe{height:10px;background:var(--red)}.stripe2{height:4px;width:70%;background:var(--red);margin-top:5px}
+  header{text-align:center;padding:28px 0 10px;position:relative}
+  header .logo{width:170px}
+  header .eyebrow{font-family:Montserrat,sans-serif;font-weight:600;letter-spacing:10px;font-size:13px;margin-top:10px}
+  header .title{width:min(620px,92%);display:block;margin:8px auto}
+  header .sub{font-size:22px;letter-spacing:8px}
+  header .meta{color:var(--mute);margin-top:6px}
+  .steps{display:flex;gap:8px;justify-content:center;margin:22px 0}
+  .steps div{padding:8px 16px;border:1px solid var(--line);color:var(--mute);font-weight:700;font-size:14px}
+  .steps div.on{background:var(--red);border-color:var(--red);color:#fff}
+  .card{background:var(--panel);border:1px solid var(--line);padding:18px;margin-bottom:16px}
+  h2{margin:0 0 12px;font-size:20px}
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{flex:1;min-width:220px;text-align:left;background:transparent;color:var(--txt);border:1px solid var(--line);padding:12px 16px;cursor:pointer;font:inherit}
+  .tab.on{border-color:var(--red);background:#2a0d0c}
+  .tab b{display:block;font-size:17px}.tab span{color:var(--mute);font-size:13px}
+  .tab em{float:right;font-style:normal;background:var(--sel);color:#1A0808;border-radius:999px;padding:0 9px;font-weight:700;font-size:13px}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-bottom:10px}
+  .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+  .mapbox{overflow:auto;border:1px solid var(--line);background:#0e0707;padding:14px 10px;-webkit-overflow-scrolling:touch}
+  .map{width:max-content;margin:0 auto}
+  .stage{background:#1E0B0B;border-top:3px solid var(--red);text-align:center;letter-spacing:14px;font-weight:700;padding:8px;margin-bottom:12px}
+  .floor{font-weight:900;font-size:16px;margin:14px 0 6px}
+  .row{display:flex;align-items:center;gap:3px;margin-bottom:3px}
+  .lab{width:26px;text-align:center;font-family:Montserrat,sans-serif;font-size:11px;font-weight:700;color:var(--mute)}
+  .blk{display:flex;gap:3px}.aisle{width:calc(var(--seat)*.7)}
+  .seat{width:var(--seat);height:calc(var(--seat)*1.05);border:0;border-radius:4px;font:700 10px Montserrat,sans-serif;padding:0;cursor:pointer;color:#1A0808}
+  .seat.zA{background:var(--A)}.seat.zB{background:var(--B);color:#F4EEE8}.seat.zC{background:var(--C);color:#E8D9D6}
+  .seat.vip{background:#3a3030;color:#777;cursor:not-allowed}
+  .seat.taken{background:#262020 !important;color:#555 !important;cursor:not-allowed}
+  .seat.sel{background:var(--sel) !important;color:#1A0808 !important;outline:2px solid #fff}
+  .pa{margin:8px auto;width:calc(var(--seat)*14 + 39px);border:1px dashed #5A2A28;color:var(--mute);text-align:center;padding:10px;font-size:12px;letter-spacing:3px}
+  .zoom{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:8px 0;color:var(--mute);font-size:13px}
+  .zoom button{width:34px;height:30px}
+  button.btn{background:var(--red);color:#fff;border:0;padding:12px 22px;font:700 16px 'Noto Sans TC',sans-serif;cursor:pointer}
+  button.btn:disabled{opacity:.4;cursor:not-allowed}
+  button.ghost{background:transparent;color:var(--txt);border:1px solid var(--line);padding:10px 16px;font:inherit;cursor:pointer}
+  .zoom button{background:transparent;color:var(--txt);border:1px solid var(--line);cursor:pointer}
+  table{width:100%;border-collapse:collapse}
+  td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{color:var(--mute);font-weight:500;font-size:13px}
+  .r{text-align:right}.mute{color:var(--mute)}.small{font-size:13px}
+  select,input[type=text],input[type=email],input[type=tel],input[type=number]{background:#0e0707;color:var(--txt);border:1px solid #5A2A28;padding:9px 10px;font:inherit;width:100%}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .prod{border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:8px}
+  .prod img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#222}
+  .prod .ph{width:100%;aspect-ratio:4/3;background:#1E0B0B;display:flex;align-items:center;justify-content:center;color:#5A2A28;font-family:Montserrat;letter-spacing:4px}
+  .price{font-family:Montserrat;font-weight:700;font-size:18px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#120707;border-top:2px solid var(--red);padding:12px 16px;z-index:5}
+  .bar .in{max-width:1180px;margin:0 auto;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .total{font-family:Montserrat;font-weight:700;font-size:24px}
+  .timer{color:var(--sel);font-size:13px}
+  .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#fff;color:#1A0808;padding:10px 18px;font-weight:700;z-index:20;display:none;max-width:90%}
+  .bank{background:#F4EEE8;color:#1A0808;padding:16px}
+  .bank b{font-family:Montserrat;font-size:20px}
+  .copy{font-size:12px;margin-left:8px;padding:2px 8px;cursor:pointer}
+  .hide{display:none !important}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal .box{background:var(--panel);max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:18px}
+  .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:10px}
+  .gal div{position:relative;aspect-ratio:3/4;background-size:cover;background-position:center;-webkit-user-select:none;user-select:none}
+  .gal div::after{content:'';position:absolute;inset:0}
+  .gal div{cursor:pointer;outline:1px solid var(--line)}
+  .gal div:hover{outline:2px solid var(--sel)}
+  .gal span{position:absolute;left:0;right:0;bottom:0;background:rgba(11,5,5,.85);color:#fff;font:600 13px Montserrat,sans-serif;padding:4px 6px;z-index:1;text-align:center}
+  .mybtn{position:absolute;right:16px;top:22px;color:var(--txt);border:1px solid var(--line);padding:8px 14px;text-decoration:none;font-size:14px;background:#170909}
+  .mybtn:hover{border-color:var(--red)}
+  @media(max-width:600px){.mybtn{position:static;display:inline-block;margin-top:12px}}
+  .loading{position:fixed;inset:0;background:rgba(11,5,5,.7);z-index:40;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .ok{color:#7BD88F}.err{color:#FF8A80}
+  @media(max-width:600px){:root{--seat:22px} .total{font-size:20px} header .sub{font-size:18px}}
+</style>
+</head>
+<body oncontextmenu="return false">
+<div class="stripe"></div><div class="stripe2"></div>
+<div class="wrap">
+  <header>
+    <img class="logo" src="assets/logo.png" alt="MIXCIN Dance Academy">
+    <div class="eyebrow">2027 MIXCIN · 大型公演</div>
+    <img class="title" src="assets/title.png" alt="EVOLUTION">
+    <div class="sub">暨 冬季成果展</div>
+    <div class="meta" id="meta"></div>
+    <a class="mybtn" href="https://script.google.com/macros/s/AKfycbxyt-SboO8CMlUBwu27fc-SdDm78mV-egfaI0M97vltUtKx6nnEsLhFYSQNhDWqynuX/exec" target="_top">我的訂單（Google 登入）</a>
+  </header>
+
+  <div class="steps"><div id="st1" class="on">1 選位</div><div id="st2">2 加購</div><div id="st3">3 結帳</div></div>
+  <div id="closed" class="card hide" style="text-align:center"><h2>目前尚未開放購票</h2><div class="mute">請留意官方公告</div></div>
+
+  <!-- STEP 1 -->
+  <section id="step1" class="hide">
+    <div class="tabs" id="tabs"></div>
+    <div class="card">
+      <div class="legend">
+        <span><i style="background:var(--A)"></i>A 區 <span id="pA"></span></span>
+        <span><i style="background:var(--B)"></i>B 區 <span id="pB"></span></span>
+        <span><i style="background:var(--C)"></i>C 區 <span id="pC"></span></span>
+        <span><i style="background:var(--sel)"></i>已選</span>
+        <span><i style="background:#262020"></i>已售出</span>
+        <span><i style="background:#3a3030"></i>VIP（不開放）</span>
+      </div>
+      <div class="small mute" id="rules"></div>
+      <div class="zoom">縮放 <button onclick="zoom(-2)">－</button><button onclick="zoom(2)">＋</button></div>
+      <div class="mapbox"><div class="map" id="map"></div></div>
+    </div>
+    <div class="card">
+      <h2>已選座位</h2>
+      <div id="ticketList"></div>
+      <div class="small mute" id="zoneInfo" style="margin-top:10px"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="ghost" onclick="skipTickets()">不買票，只買商品 →</button>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section id="step2" class="hide">
+    <div class="card">
+      <h2>加購商品</h2>
+      <div class="small mute" style="margin-bottom:12px">商品不適用多張折扣。可不加購，直接進入結帳。</div>
+      <div class="grid2" id="prods"></div>
+    </div>
+    <div class="card"><h2>購物清單</h2><div id="cartList"></div></div>
+    <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap">
+      <button class="ghost" onclick="go(1)">← 回到選位</button>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section id="step3" class="hide">
+    <div class="card"><h2>訂單明細</h2><div id="summary"></div></div>
+    <div class="card">
+      <h2>購買人資料</h2>
+      <div class="grid2">
+        <label>姓名<input type="text" id="bName" autocomplete="name"></label>
+        <label>電話<input type="tel" id="bPhone" autocomplete="tel" placeholder="09xxxxxxxx"></label>
+        <label>Email（電子票券寄送；建議填 Gmail，之後可用同一個 Google 帳號登入「我的訂單」）<input type="email" id="bEmail" autocomplete="email"></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>匯款資訊</h2>
+      <div class="bank" id="bank"></div>
+      <div class="small mute" style="margin:10px 0">請先完成轉帳，再填寫您的匯款帳號末五碼。我們核對款項後，會寄出含 QR Code 的電子票券到您的信箱。</div>
+      <div class="grid2">
+        <label>您的匯款帳號末五碼<input type="text" id="bLast5" inputmode="numeric" maxlength="5" placeholder="例如 12345"></label>
+      </div>
+      <label style="display:block;margin-top:12px"><input type="checkbox" id="bConfirm"> 我已完成轉帳，並確認以上資料正確</label>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap">
+      <button class="ghost" onclick="go(2)">← 回到加購</button>
+    </div>
+  </section>
+
+  <!-- DONE -->
+  <section id="step4" class="hide">
+    <div class="card" style="text-align:center;padding:40px 18px">
+      <h2 style="font-size:26px">訂單已送出</h2>
+      <div style="font-size:18px;margin:10px 0">訂單編號 <b id="doneId" style="font-family:Montserrat"></b></div>
+      <div class="mute" id="doneMsg"></div>
+      <button class="ghost" style="margin-top:20px" onclick="location.reload()">再買一筆</button>
+    </div>
+  </section>
+</div>
+
+<div class="bar hide" id="bar"><div class="in">
+  <div><div class="mute small" id="barInfo"></div><div class="total" id="barTotal">NT$0</div><div class="timer" id="timer"></div><div class="err small" id="barErr"></div></div>
+  <button class="btn" id="barBtn"></button>
+</div></div>
+<div class="toast" id="toast"></div>
+<div class="loading hide" id="loading">處理中…</div>
+<div class="modal hide" id="modal" onclick="if(event.target===this)this.classList.add('hide')"><div class="box">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="mTitle">選擇照片檔號</h2><button class="ghost" onclick="$('modal').classList.add('hide')">關閉</button></div>
+  <div class="small mute">預覽圖為浮水印縮圖，點選照片即可帶入檔號。購買後將寄送原始精修檔。</div>
+  <div id="galStu" style="margin:10px 0"></div>
+  <div class="gal" id="gal"></div>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SHOWS = ['午場', '晚場'];
+const S = { d: null, show: '午場', sel: { '午場': [], '晚場': [] }, stu: {}, holdId: null, exp: 0, cart: [], step: 1, una: { '午場': new Set(), '晚場': new Set() } };
+let seatPx = window.innerWidth < 600 ? 22 : 23;
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3200); }
+function busy(b) { $('loading').classList.toggle('hide', !b); }
+function money(n) { return 'NT$' + Number(n).toLocaleString(); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const API_URL = 'https://script.google.com/macros/s/AKfycbwxqQ9fzCBbCXztC0SnKeTgNq0Ktys_azQoRElAY3vy0gbgIanDN1CO1MTIiocKjyrg/exec';
+function call(fn, ...args) {
+  return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+    .then(r => { if (!r.ok) throw new Error('伺服器錯誤 ' + r.status); return r.json(); })
+    .then(j => { if (!j.ok) throw new Error(j.error || '伺服器錯誤'); return j.data; });
+}
+function zoom(d) { seatPx = Math.max(16, Math.min(40, seatPx + d)); document.documentElement.style.setProperty('--seat', seatPx + 'px'); }
+
+/* ---------- 規則（與後端相同） ---------- */
+function rowSeats(label) { const r = S.d.layout.find(x => x.label === label); return r ? [].concat(...r.blocks) : []; }
+function zoneOf(key) { const s = rowSeats(key.split('-')[0]).find(x => x.key === key); return s ? s.zone : null; }
+function avail(show) { return k => !S.una[show].has(k); }
+function validateRun(keys, show) {
+  if (!keys.length) return null;
+  const max = S.d.maxPerShow;
+  if (keys.length > max) return '每場最多購買 ' + max + ' 張';
+  const label = keys[0].split('-')[0];
+  if (keys.some(k => k.split('-')[0] !== label)) return '同一場次的座位必須在同一排';
+  const seats = rowSeats(label), av = avail(show);
+  const idx = keys.map(k => seats.findIndex(s => s.key === k)).sort((a, b) => a - b);
+  for (let i = 1; i < idx.length; i++) if (idx[i] !== idx[i - 1] + 1) return '座位必須同一排連號相鄰';
+  const sel = new Set(idx);
+  const free = i => i >= 0 && i < seats.length && seats[i].zone !== 'VIP' && (sel.has(i) || av(seats[i].key));
+  const a = idx[0], b = idx[idx.length - 1];
+  const blk = []; S.d.layout.find(r => r.label === label).blocks.forEach((bk, bi) => bk.forEach(() => blk.push(bi)));
+  let s = a; while (free(s - 1) && blk[s - 1] === blk[s]) s--;
+  let e = b; while (free(e + 1) && blk[e + 1] === blk[e]) e++;
+  if ((e - s + 1) - idx.length === 1) return null;
+  if (a - s === 1 || e - b === 1) return '選位後不可在旁邊留下單一空位（包含走道旁），請調整座位';
+  return null;
+}
+function priced() {
+  const out = [];
+  SHOWS.forEach(sh => {
+    const t = S.sel[sh].map(k => ({ show: sh, key: k, zone: zoneOf(k), base: S.d.prices[zoneOf(k)] })).sort((p, q) => q.base - p.base);
+    t.forEach((x, i) => { x.price = (t.length >= 2 && i > 0) ? Math.round(x.base * S.d.discount) : x.base; out.push(x); });
+  });
+  return out;
+}
+function cartTotal() { return S.cart.reduce((s, c) => s + c.price * c.qty, 0); }
+function grandTotal() { return priced().reduce((s, t) => s + t.price, 0) + cartTotal(); }
+
+/* ---------- 初始化 ---------- */
+busy(true);
+call('getInitData').then(d => {
+  busy(false); S.d = d;
+  SHOWS.forEach(sh => S.una[sh] = new Set(d.unavailable[sh]));
+  $('meta').textContent = d.date + '｜' + d.venue;
+  if (!d.open) { $('closed').classList.remove('hide'); return; }
+  ['A', 'B', 'C'].forEach(z => $('p' + z).textContent = money(d.prices[z]));
+  $('rules').innerHTML = '・每場每筆最多 ' + d.maxPerShow + ' 張，座位須同一排連號（可跨走道），且不可留下單一空位<br>・單場購買 2 張以上：最貴一張原價，其餘 ' + Math.round(d.discount * 100) / 10 + ' 折<br>・按「下一步」後座位保留 ' + d.holdMinutes + ' 分鐘，請於時間內完成匯款與送出';
+  $('zoneInfo').innerHTML = ['A', 'B', 'C'].filter(z => d.zoneInfo[z]).map(z => '<b>' + z + ' 區</b>：' + esc(d.zoneInfo[z])).join('<br>');
+  const b = d.bank;
+  $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
+    '<br>帳號：<b>' + esc(b.account) + '</b><button class="copy" onclick="copyTxt(\'' + esc(b.account) + '\')">複製</button>' +
+    '<div style="margin-top:8px">應付金額：<b id="bankAmt"></b><button class="copy" onclick="copyTxt(String(grandTotal()))">複製</button></div>';
+  go(1);
+  setInterval(() => { if (S.step === 1) refreshSeats(); }, 30000);
+}).catch(e => { busy(false); toast('載入失敗：' + e.message); });
+
+function copyTxt(t) { navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('已複製')); }
+
+function refreshSeats() {
+  if (S.holding) return Promise.resolve();
+  const h = S.holdId;
+  return call('getSeatStatus', h).then(u => {
+    if (S.holding || S.holdId !== h) return;
+    SHOWS.forEach(sh => S.una[sh] = new Set(u[sh]));
+    SHOWS.forEach(sh => { const lost = S.sel[sh].filter(k => S.una[sh].has(k)); if (lost.length) { S.sel[sh] = []; toast(sh + ' 已選的座位被搶先購買，請重新選擇'); } });
+    if (S.step === 1) renderStep1();
+  });
+}
+
+/* ---------- 流程 ---------- */
+function go(n) {
+  S.step = n;
+  [1, 2, 3, 4].forEach(i => $('step' + i).classList.toggle('hide', i !== n));
+  [1, 2, 3].forEach(i => $('st' + i).classList.toggle('on', i === n));
+  $('bar').classList.toggle('hide', n === 4);
+  if (n === 1) renderStep1();
+  if (n === 2) renderStep2();
+  if (n === 3) renderStep3();
+  window.scrollTo(0, 0);
+  renderBar();
+}
+
+function renderBar() {
+  const t = priced();
+  const cnt = SHOWS.map(sh => sh + ' ' + S.sel[sh].length + ' 張').join('｜');
+  $('barInfo').textContent = cnt + (S.cart.length ? '｜加購 ' + S.cart.reduce((s, c) => s + c.qty, 0) + ' 件' : '');
+  $('barTotal').textContent = money(grandTotal());
+  const btn = $('barBtn');
+  const selErr = S.step === 1 ? SHOWS.map(sh => { const e = validateRun(S.sel[sh], sh); return e ? sh + '：' + e : ''; }).filter(Boolean)[0] || '' : '';
+  $('barErr').textContent = selErr;
+  if (S.step === 1) { btn.textContent = '下一步：加購商品'; btn.disabled = !t.length || !!selErr; btn.onclick = toStep2; }
+  if (S.step === 2) { btn.textContent = '下一步：結帳'; btn.disabled = !t.length && !S.cart.length; btn.onclick = () => go(3); }
+  if (S.step === 3) { btn.textContent = '確認送出訂單'; btn.onclick = submit; btn.disabled = false; }
+}
+
+/* ---------- STEP 1 選位 ---------- */
+function renderStep1() {
+  const d = S.d;
+  $('tabs').innerHTML = d.shows.map(s => '<button class="tab' + (s.name === S.show ? ' on' : '') + '" onclick="S.show=\'' + s.name + '\';renderStep1()">' +
+    (S.sel[s.name].length ? '<em>已選 ' + S.sel[s.name].length + '</em>' : '') + '<b>' + s.name + '｜' + esc(s.title) + '</b><span>' + esc(d.date) + ' ' + esc(s.time) + '</span></button>').join('');
+  const show = S.show, una = S.una[show], sel = new Set(S.sel[show]);
+  let h = '<div class="stage">舞台 STAGE</div>';
+  let floor = 0;
+  d.layout.forEach(r => {
+    if (r.floor !== floor) {
+      if (floor === 1) h += '<div class="pa">PA / LD 控台區</div>';
+      floor = r.floor; h += '<div class="floor">' + floor + '樓</div>';
+    }
+    const widths = r.floor === 1 ? [12, 14, 12] : [12, 11, 10];
+    h += '<div class="row"><div class="lab">' + r.label + '</div>';
+    r.blocks.forEach((b, bi) => {
+      h += '<div class="blk" style="width:calc(var(--seat)*' + widths[bi] + ' + ' + (widths[bi] - 1) * 3 + 'px)">';
+      b.forEach(s => {
+        let cls = 'seat z' + s.zone, dis = '';
+        if (s.zone === 'VIP') { cls = 'seat vip'; dis = ' disabled'; }
+        else if (una.has(s.key)) { cls += ' taken'; dis = ' disabled'; }
+        if (sel.has(s.key)) cls += ' sel';
+        h += '<button class="' + cls + '"' + dis + ' title="' + s.key + '" onclick="pick(\'' + s.key + '\')">' + s.n + '</button>';
+      });
+      h += '</div>' + (bi < 2 ? '<div class="aisle"></div>' : '');
+    });
+    h += '<div class="lab">' + r.label + '</div></div>';
+  });
+  $('map').innerHTML = h;
+  renderTickets(); renderBar();
+}
+
+function pick(key) {
+  const show = S.show; let cur = S.sel[show].slice();
+  if (cur.includes(key)) {
+    const seats = rowSeats(key.split('-')[0]); const idx = cur.map(k => seats.findIndex(s => s.key === k)).sort((a, b) => a - b);
+    const i = seats.findIndex(s => s.key === key);
+    if (i !== idx[0] && i !== idx[idx.length - 1]) { toast('請從兩端取消座位，以維持座位相連'); return; }
+    S.sel[show] = cur.filter(k => k !== key);
+  } else {
+    if (!cur.length) cur = [key];
+    else {
+      const label = cur[0].split('-')[0];
+      const seats = rowSeats(label);
+      const idx = cur.map(k => seats.findIndex(s => s.key === k)).sort((a, b) => a - b);
+      const i = seats.findIndex(s => s.key === key);
+      if (key.split('-')[0] !== label || (i !== idx[0] - 1 && i !== idx[idx.length - 1] + 1)) {
+        toast('座位須同一排相連，已改為從這個座位重新選擇'); cur = [key];
+      } else if (cur.length >= S.d.maxPerShow) { toast('每場最多 ' + S.d.maxPerShow + ' 張'); return; }
+      else cur.push(key);
+    }
+    S.sel[show] = cur;
+  }
+  renderStep1();
+}
+
+function stuOptions(sel) {
+  const list = S.d.students;
+  if (!list.length) return null;
+  return '<option value="">請選擇學員</option>' + list.map(s => '<option value="' + esc(s.id) + '"' + (s.id === sel ? ' selected' : '') + '>' + esc(s.id + ' ' + s.name + (s.group ? '（' + s.group + '）' : '')) + '</option>').join('');
+}
+function stuField(id, val, onchange) {
+  const o = stuOptions(val);
+  return o ? '<select id="' + id + '" onchange="' + onchange + '">' + o + '</select>'
+    : '<input type="text" id="' + id + '" placeholder="學員編號或姓名" value="' + esc(val || '') + '" oninput="' + onchange + '">';
+}
+
+function renderTickets() {
+  const t = priced();
+  if (!t.length) { $('ticketList').innerHTML = '<div class="mute">尚未選擇座位。點選上方座位圖選位，或不買票直接購買商品。</div>'; return; }
+  let h = '<table><tr><th>場次</th><th>座位</th><th>區</th><th>贈品照片檔號</th><th class="r">票價</th></tr>';
+  t.forEach(x => {
+    const need = x.zone === 'A' || x.zone === 'B';
+    h += '<tr><td>' + x.show + '</td><td>' + x.key + '</td><td>' + x.zone + '</td><td>' +
+      (need ? '<span class="mute small">購票後登入「我的訂單」再填寫</span>' : '<span class="mute small">—</span>') +
+      '</td><td class="r">' + (x.price !== x.base ? '<s class="mute small">' + money(x.base) + '</s> ' : '') + money(x.price) + '</td></tr>';
+  });
+  h += '</table>';
+  const errs = SHOWS.map(sh => { const e = validateRun(S.sel[sh], sh); return e ? sh + '：' + e : null; }).filter(Boolean);
+  if (errs.length) h += '<div class="err small" style="margin-top:8px">' + errs.join('<br>') + '</div>';
+  $('ticketList').innerHTML = h;
+}
+
+function toStep2() {
+  for (const sh of SHOWS) { const e = validateRun(S.sel[sh], sh); if (e) { toast(sh + '：' + e); return; } }
+  busy(true); S.holding = true;
+  call('holdSeats', { holdId: S.holdId, sel: S.sel }).then(r => {
+    busy(false); S.holding = false;
+    if (!r.ok) { toast(r.msg); if (r.unavailable) { SHOWS.forEach(sh => S.una[sh] = new Set(r.unavailable[sh])); renderStep1(); } return; }
+    S.holdId = r.holdId; S.exp = r.expires; go(2);
+  }).catch(e => { busy(false); S.holding = false; toast('錯誤：' + e.message); });
+}
+function skipTickets() {
+  const h = S.holdId; S.sel = { '午場': [], '晚場': [] }; S.holdId = null; S.exp = 0;
+  if (h) call('releaseHold', h);
+  go(2);
+}
+
+setInterval(() => {
+  if (!S.exp || S.step === 1 || S.step === 4 || !priced().length) { $('timer').textContent = ''; return; }
+  const left = Math.floor((S.exp - Date.now()) / 1000);
+  if (left <= 0) { S.exp = 0; S.holdId = null; toast('座位保留時間已到，請重新選位'); refreshSeats().then(() => go(1)); return; }
+  $('timer').textContent = '座位保留剩餘 ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+}, 1000);
+
+/* ---------- STEP 2 加購 ---------- */
+function renderStep2() {
+  const d = S.d;
+  const capIdx = d.products.map((p, i) => p.cap ? i : -1).filter(i => i >= 0);
+  const prodField = (p, key) => {
+    let opts = '';
+    if (p.needStudent) opts += '<label class="small">學員' + stuField('pS' + key, '', '') + '</label>';
+    if (p.photo) opts += '<label class="small">照片檔號（選填，也可購買後再到「我的訂單」填寫）<div style="display:flex;gap:6px"><input type="text" id="pC' + key + '" placeholder="例如 001_01，多個用、分隔"><button type="button" class="ghost" style="white-space:nowrap" onclick="openGallery(\'pC' + key + '\')">瀏覽照片</button></div></label>';
+    if (p.needShow) opts += '<label class="small">場次<select id="pW' + key + '">' + d.shows.map(s => '<option value="' + s.name + '">' + s.name + '｜' + esc(s.title) + '</option>').join('') + '</select></label>';
+    return opts + '<label class="small">數量<input type="number" id="pQ' + key + '" min="1" max="20" value="1"></label>';
+  };
+  const img = p => p.img ? '<img src="' + esc(p.img) + '" alt="">' : '<div class="ph">MIXCIN</div>';
+  const cards = [];
+  d.products.forEach((p, i) => {
+    if (p.cap) {
+      if (i !== capIdx[0]) return; // 妝髮服務合併成一張卡
+      const list = capIdx.map(k => d.products[k]).filter(x => x.price !== null);
+      const first = list[0] || p;
+      const groupName = String(first.name).split('｜')[0];
+      const cap = '<div class="small mute">剩餘名額：' + SHOWS.map(sh => sh + ' 妝 ' + d.capRemain[sh]['妝'] + '／髮 ' + d.capRemain[sh]['髮']).join('；') + '</div>';
+      const sel = '<label class="small">服務項目<select id="pTMK" onchange="$(\'pPMK\').textContent=money(S.d.products[this.value].price)">' +
+        capIdx.filter(k => d.products[k].price !== null).map(k => { const x = d.products[k]; return '<option value="' + k + '">' + esc(String(x.name).split('｜').pop()) + '　' + money(x.price) + '</option>'; }).join('') + '</select></label>';
+      cards.push('<div class="prod">' + img(first) + '<b style="font-size:17px">' + esc(groupName) + '</b><div class="small mute">' + esc(first.desc) + '</div>' + cap +
+        (list.length ? '<div class="price" id="pPMK">' + money(first.price) + '</div>' + sel + prodField(first, 'MK') +
+          '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(Number($(\'pTMK\').value),\'MK\')">加入</button></div>'
+          : '<div class="price">價格待公布</div>') + '</div>');
+      return;
+    }
+    const ok = p.price !== null;
+    cards.push('<div class="prod">' + img(p) + '<b style="font-size:17px">' + esc(p.name) + '</b><div class="small mute">' + esc(p.desc) + '</div>' +
+      '<div class="price">' + (ok ? money(p.price) : '價格待公布') + '</div>' +
+      (ok ? prodField(p, i) + '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(' + i + ')">加入</button></div>' : '') + '</div>');
+  });
+  $('prods').innerHTML = cards.join('');
+  renderCart();
+}
+function addCart(i, key) {
+  if (key === undefined) key = i;
+  const p = S.d.products[i];
+  const qty = Math.floor(Number($('pQ' + key).value));
+  if (!(qty >= 1 && qty <= 20)) { toast('數量需為 1–20'); return; }
+  const student = p.needStudent ? String($('pS' + key).value || '').trim() : '';
+  if (p.needStudent && !student) { toast('請選擇學員'); return; }
+  const show = p.needShow ? $('pW' + key).value : '';
+  const codes = p.photo ? parseCodes($('pC' + key).value) : [];
+  if (codes.length > qty) { toast('照片檔號最多 ' + qty + ' 個（與數量相同）'); return; }
+  if (p.cap) {
+    const need = { 妝: 0, 髮: 0 };
+    S.cart.concat([{ cap: p.cap, show: show, qty: qty }]).filter(c => c.cap && c.show === show).forEach(c => { if (c.cap.includes('妝')) need.妝 += c.qty; if (c.cap.includes('髮')) need.髮 += c.qty; });
+    const rem = S.d.capRemain[show];
+    if (need.妝 > rem['妝'] || need.髮 > rem['髮']) { toast(show + ' 妝髮名額不足'); return; }
+  }
+  const same = S.cart.find(c => c.pid === p.id && c.student === student && c.show === show && !c.codes.length && !codes.length);
+  if (same) same.qty += qty; else S.cart.push({ pid: p.id, name: p.name, price: p.price, qty: qty, student: student, show: show, cap: p.cap, photo: p.photo, codes: codes });
+  if (p.photo) $('pC' + key).value = '';
+  toast('已加入：' + p.name); renderCart(); renderBar();
+}
+function stuName(id) { const s = S.d.students.find(x => x.id === id); return s ? s.id + ' ' + s.name : id; }
+function renderCart() {
+  const t = priced();
+  let h = '<table><tr><th>項目</th><th class="r">金額</th><th></th></tr>';
+  t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="r">' + money(x.price) + '</td><td></td></tr>');
+  S.cart.forEach((c, i) => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + (c.student ? '［' + esc(stuName(c.student)) + '］' : '') + codesText(c) + ' x' + c.qty + '</td><td class="r">' + money(c.price * c.qty) + '</td><td class="r"><button class="ghost copy" onclick="S.cart.splice(' + i + ',1);renderCart();renderBar()">移除</button></td></tr>');
+  h += '<tr><td><b>合計</b></td><td class="r"><b>' + money(grandTotal()) + '</b></td><td></td></tr></table>';
+  $('cartList').innerHTML = (t.length || S.cart.length) ? h : '<div class="mute">購物清單是空的</div>';
+}
+function parseCodes(v) { return String(v || '').split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean); }
+function codesText(c) { return c.photo ? (c.codes.length ? '［檔號 ' + esc(c.codes.join('、')) + '］' : '［檔號之後填］') : ''; }
+let GAL_TARGET = null;
+function openGallery(target) {
+  GAL_TARGET = target;
+  const list = S.d.students;
+  $('galStu').innerHTML = list.length
+    ? '<select id="galSel" onchange="loadGal(this.value)"><option value="">請先選擇學員</option>' + list.map(s => '<option value="' + esc(s.id) + '">' + esc(s.id + ' ' + s.name + (s.group ? '（' + s.group + '）' : '')) + '</option>').join('') + '</select>'
+    : '<div style="display:flex;gap:8px"><input type="text" id="galSel" placeholder="輸入學員編號"><button class="ghost" onclick="loadGal($(\'galSel\').value)">查看</button></div>';
+  $('gal').innerHTML = '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">請先選擇學員</div>';
+  $('modal').classList.remove('hide');
+}
+function loadGal(v) {
+  v = String(v || '').trim(); if (!v) return;
+  busy(true);
+  call('getPreviews', v).then(list => {
+    busy(false);
+    $('gal').innerHTML = list.length
+      ? list.map(x => '<div data-code="' + esc(x.code) + '" onclick="pickCode(this.dataset.code)" style="background-image:url(\'' + x.src + '\')"><span>' + esc(x.code) + '</span></div>').join('')
+      : '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">這位學員的預覽照片尚未上傳</div>';
+  }).catch(e => { busy(false); toast('讀取失敗：' + e.message); });
+}
+function pickCode(code) {
+  const el = $(GAL_TARGET); if (!el) return;
+  const arr = parseCodes(el.value); arr.push(code);
+  el.value = arr.join('、'); el.dispatchEvent(new Event('input'));
+  $('modal').classList.add('hide'); toast('已帶入檔號 ' + code);
+}
+
+/* ---------- STEP 3 結帳 ---------- */
+function renderStep3() {
+  const t = priced();
+  let h = '<table><tr><th>項目</th><th>學員／照片檔號</th><th class="r">金額</th></tr>';
+  t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + (x.zone === 'C' ? '' : '購票後登入「我的訂單」填寫') + '</td><td class="r">' + money(x.price) + '</td></tr>');
+  S.cart.forEach(c => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + ' x' + c.qty + '</td><td>' + esc(c.student ? stuName(c.student) : '') + codesText(c) + '</td><td class="r">' + money(c.price * c.qty) + '</td></tr>');
+  h += '<tr><td colspan="2"><b>應付總額</b></td><td class="r total">' + money(grandTotal()) + '</td></tr></table>';
+  $('summary').innerHTML = h;
+  $('bankAmt').textContent = money(grandTotal());
+}
+function submit() {
+  const buyer = { name: $('bName').value.trim(), phone: $('bPhone').value.trim(), email: $('bEmail').value.trim(), last5: $('bLast5').value.trim() };
+  if (!buyer.name) return toast('請填寫姓名');
+  if (!/^[0-9+\-\s()]{8,20}$/.test(buyer.phone)) return toast('請填寫正確的電話');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyer.email)) return toast('請填寫正確的 Email');
+  if (!/^\d{5}$/.test(buyer.last5)) return toast('匯款帳號末五碼須為 5 位數字');
+  if (!$('bConfirm').checked) return toast('請勾選「我已完成轉帳」');
+  const tickets = priced().map(x => ({ show: x.show, key: x.key }));
+  const items = S.cart.map(c => ({ pid: c.pid, qty: c.qty, student: c.student, show: c.show, codes: c.codes || [] }));
+  busy(true);
+  call('submitOrder', { holdId: S.holdId, tickets: tickets, items: items, buyer: buyer }).then(r => {
+    busy(false);
+    if (!r.ok) { toast(r.msg); if (r.expired) { S.holdId = null; S.exp = 0; refreshSeats().then(() => go(1)); } return; }
+    S.exp = 0;
+    $('doneId').textContent = r.orderId;
+    $('doneMsg').innerHTML = '應付金額 ' + money(r.total) + '<br>確認信已寄至 ' + esc(buyer.email) + '。我們核對款項後，會再寄出含 QR Code 的電子票券。<br>個人照／小卡的照片檔號，可隨時<a style="color:var(--txt)" href="' + esc(S.d.loginUrl) + '" target="_top">用 Google 登入「我的訂單」</a>填寫（請用與訂單相同的 Gmail）。' + (S.d.contact ? '<br>如有問題請聯絡：' + esc(S.d.contact) : '');
+    go(4);
+  }).catch(e => { busy(false); toast('送出失敗：' + e.message); });
+}
+</script>
+</body>
+</html>
