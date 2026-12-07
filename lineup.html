@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVOLUTION 公演舞序</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#0B0505;--panel:#170909;--line:#3A1716;--red:#B3201C;--red2:#E8392F;--txt:#F4EEE8;--mute:#C9AEAB;--gold:#FFD166}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--txt);font-family:'Noto Sans TC',sans-serif;font-size:15px;line-height:1.6}
+  .stripe{height:10px;background:var(--red)}.stripe2{height:4px;width:70%;background:var(--red);margin-top:5px}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px 60px}
+  header{text-align:center;padding:28px 0 8px;position:relative}
+  header .logo{width:150px}
+  header .eyebrow{font-family:Montserrat,sans-serif;font-weight:600;letter-spacing:10px;font-size:13px;margin-top:10px}
+  header .title{width:min(560px,92%);display:block;margin:8px auto}
+  .topnav{position:absolute;right:0;top:22px;display:flex;gap:8px}
+  .topnav a{color:var(--txt);border:1px solid var(--line);padding:8px 14px;text-decoration:none;font-size:14px;background:var(--panel)}
+  .topnav a:hover{border-color:var(--red)}
+  .topnav a.buy{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+  @media(max-width:640px){.topnav{position:static;justify-content:center;margin-top:12px}}
+  .heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:26px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .heading h1{margin:0;font-size:28px;letter-spacing:6px;font-weight:900}
+  .heading h1 small{display:block;font-family:Montserrat,sans-serif;font-size:12px;letter-spacing:8px;color:var(--red2);font-weight:700}
+  .heading .info{color:var(--mute);font-size:14px;text-align:right}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .row{display:grid;grid-template-columns:64px 72px 1fr auto;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);padding:12px 18px 12px 0;position:relative;overflow:hidden;transition:border-color .2s,transform .2s}
+  .row:hover{border-color:var(--red);transform:translateX(3px)}
+  .row .no{align-self:stretch;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--red),#7a1513);font-family:Montserrat,sans-serif;font-weight:800;font-size:24px;color:#fff;margin:-12px 0}
+  .row .time{font-family:Montserrat,sans-serif;font-weight:600;color:var(--mute);font-size:15px;letter-spacing:1px}
+  .row .grp{font-weight:700;font-size:18px;letter-spacing:1px}
+  .row .work{font-size:14px;color:var(--gold);margin-top:1px}
+  .row .work.tbd{color:#7d5f5c;font-style:italic}
+  .row .n{font-size:13px;color:var(--mute);border:1px solid var(--line);padding:2px 10px;border-radius:999px;white-space:nowrap}
+  .inter{display:flex;align-items:center;gap:14px;color:var(--mute);font-size:14px;padding:6px 0}
+  .inter .time{font-family:Montserrat,sans-serif;font-weight:600;min-width:64px;text-align:center;color:var(--red2)}
+  .inter .ln{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .inter b{letter-spacing:3px;font-weight:500;color:var(--txt)}
+  .note{color:var(--mute);font-size:13px;margin-top:18px;text-align:center}
+  .msg{text-align:center;color:var(--mute);padding:40px 0}
+  @media(max-width:560px){
+    .row{grid-template-columns:52px 1fr auto;gap:10px;padding-right:12px}
+    .row .no{font-size:20px}
+    .row .time{grid-column:2;grid-row:1;font-size:12px;margin-bottom:-6px}
+    .row .main{grid-column:2;grid-row:2}
+    .row .n{grid-column:3;grid-row:1 / span 2}
+    .row .no{grid-row:1 / span 2}
+    .row .grp{font-size:16px}
+    .heading .info{text-align:left}
+  }
+</style>
+</head>
+<body>
+<div class="stripe"></div><div class="stripe2"></div>
+<div class="wrap">
+  <header>
+    <img class="logo" src="assets/logo.png" alt="MIXCIN Dance Academy">
+    <div class="eyebrow">2027 MIXCIN · 大型公演</div>
+    <img class="title" src="assets/title.png" alt="EVOLUTION">
+    <nav class="topnav"><a href="index.html">回售票首頁</a><a class="buy" href="index.html">立即購票</a></nav>
+  </header>
+  <div class="heading">
+    <h1><small>RUNNING ORDER</small>公演舞序</h1>
+    <div class="info" id="info"></div>
+  </div>
+  <div class="list" id="list"><div class="msg">讀取中…</div></div>
+  <div class="note">※ 舞序與時間為預估，實際以當天演出為準。</div>
+</div>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwxqQ9fzCBbCXztC0SnKeTgNq0Ktys_azQoRElAY3vy0gbgIanDN1CO1MTIiocKjyrg/exec';
+function call(fn, ...args) {
+  return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+    .then(r => { if (!r.ok) throw new Error('伺服器錯誤 ' + r.status); return r.json(); })
+    .then(j => { if (!j.ok) throw new Error(j.error || '伺服器錯誤'); return j.data; });
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = id => document.getElementById(id);
+call('getLineup').then(d => {
+  const acts = d.rows.filter(r => r.no);
+  $('info').innerHTML = esc(d.title || '大型公演') + '<br>' + esc(d.date) + '｜' + esc(d.venue) + (acts.length ? '｜共 ' + acts.length + ' 組' : '');
+  if (!d.rows.length) { $('list').innerHTML = '<div class="msg">舞序即將公布，敬請期待</div>'; return; }
+  $('list').innerHTML = d.rows.map(r => r.no
+    ? '<div class="row"><div class="no">' + esc(String(r.no).padStart(2, '0')) + '</div><div class="time">' + esc(r.time) + '</div>' +
+      '<div class="main"><div class="grp">' + esc(r.group) + '</div>' +
+      (r.work ? '<div class="work">《' + esc(r.work) + '》</div>' : '<div class="work tbd">作品名稱即將公布</div>') + '</div>' +
+      '<div class="n">' + (r.n ? esc(r.n) + ' 人' : '') + '</div></div>'
+    : '<div class="inter"><span class="time">' + esc(r.time) + '</span><b>' + esc(r.group) + '</b><span class="ln"></span></div>'
+  ).join('');
+}).catch(e => { $('list').innerHTML = '<div class="msg">讀取失敗，請稍後重新整理（' + esc(e.message) + '）</div>'; });
+</script>
+</body>
+</html>
