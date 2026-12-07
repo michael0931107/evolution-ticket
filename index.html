@@ -249,7 +249,14 @@ function priced() {
   });
   return out;
 }
-function cartTotal() { return S.cart.reduce((s, c) => s + c.price * c.qty, 0); }
+function lineAmt(p, q) {
+  if (!(q > 0)) return 0;
+  if (!p.tiers) return p.price * q;
+  const n = p.tiers.length;
+  return q <= n ? p.tiers[q - 1] : p.tiers[n - 1] + p.extra * (q - n);
+}
+function tierText(p) { return p.tiers.map((v, k) => (k + 1) + ' 張 ' + money(v)).join('／') + '，之後每多 1 張 +' + money(p.extra); }
+function cartTotal() { return S.cart.reduce((s, c) => s + lineAmt(c, c.qty), 0); }
 function grandTotal() { return priced().reduce((s, t) => s + t.price, 0) + cartTotal(); }
 
 /* ---------- 初始化 ---------- */
@@ -401,11 +408,11 @@ function stuField(id, val, onchange) {
 function renderTickets() {
   const t = priced();
   if (!t.length) { $('ticketList').innerHTML = '<div class="mute">尚未選擇座位。點選上方座位圖選位，或不買票直接購買商品。</div>'; return; }
-  let h = '<table><tr><th>場次</th><th>座位</th><th>區</th><th>贈品照片檔號</th><th class="r">票價</th></tr>';
+  let h = '<table><tr><th>場次</th><th>座位</th><th>區</th><th>贈品</th><th class="r">票價</th></tr>';
   t.forEach(x => {
-    const need = x.zone === 'A' || x.zone === 'B';
+    const gift = (S.d.zoneInfo || {})[x.zone];
     h += '<tr><td>' + x.show + '</td><td>' + x.key + '</td><td>' + x.zone + '</td><td>' +
-      (need ? '<span class="mute small">購票後登入「我的訂單」再填寫</span>' : '<span class="mute small">—</span>') +
+      '<span class="small' + (gift ? '' : ' mute') + '">' + (gift ? esc(gift) : '—') + '</span>' +
       '</td><td class="r">' + (x.price !== x.base ? '<s class="mute small">' + money(x.base) + '</s> ' : '') + money(x.price) + '</td></tr>';
   });
   h += '</table>';
@@ -475,13 +482,46 @@ function renderStep2() {
       return;
     }
     const ok = p.price !== null;
+    if (ok && p.tiers) {
+      cards.push('<div class="prod">' + gallery(p, i) + '<b style="font-size:17px">' + esc(p.name) + '</b><div class="small mute">' + esc(p.desc) + '</div>' +
+        (p.photo ? photoNote() : '') +
+        '<div class="small" style="margin:4px 0 2px;color:#FFD166">' + esc(tierText(p)) + '</div>' +
+        '<div class="small">每一張一個照片檔號（選填，也可購買後到「我的訂單」填寫）</div>' +
+        '<div id="pR' + i + '" style="display:flex;flex-direction:column;gap:6px"></div>' +
+        '<button type="button" class="ghost" onclick="addPhotoRow(' + i + ')">＋ 再加一張</button>' +
+        '<div class="price" id="pP' + i + '"></div>' +
+        '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(' + i + ')">加入</button></div></div>');
+      return;
+    }
     cards.push('<div class="prod">' + gallery(p, i) + '<b style="font-size:17px">' + esc(p.name) + '</b><div class="small mute">' + esc(p.desc) + '</div>' +
       (p.photo ? photoNote() : '') +
       '<div class="price">' + (ok ? money(p.price) : '價格待公布') + '</div>' +
       (ok ? prodField(p, i) + '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(' + i + ')">加入</button></div>' : '') + '</div>');
   });
   $('prods').innerHTML = cards.join('');
+  d.products.forEach((p, i) => { if (p.price !== null && p.tiers && $('pR' + i)) addPhotoRow(i); });
   renderCart();
+}
+let PHOTO_SEQ = 0;
+function addPhotoRow(i) {
+  const box = $('pR' + i); if (!box) return;
+  if (box.children.length >= 20) { toast('一次最多 20 張'); return; }
+  const id = 'pC' + i + '_' + (++PHOTO_SEQ);
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:6px;align-items:center';
+  row.innerHTML = '<span class="small mute pn" style="min-width:3.2em"></span><input type="text" id="' + id + '" data-need="1" placeholder="點「挑選」帶入檔號" style="flex:1;min-width:0">' +
+    '<button type="button" class="ghost" style="white-space:nowrap;padding:8px 12px" onclick="openGallery(\'' + id + '\')">挑選</button>' +
+    '<button type="button" class="ghost copy" title="移除這張" style="white-space:nowrap;padding:8px 10px" onclick="this.parentNode.remove();updPhoto(' + i + ')">✕</button>';
+  box.appendChild(row); updPhoto(i);
+}
+function updPhoto(i) {
+  const box = $('pR' + i); if (!box) return;
+  const p = S.d.products[i]; const rows = Array.from(box.children); const n = rows.length;
+  rows.forEach((r, k) => { r.querySelector('.pn').textContent = '第 ' + (k + 1) + ' 張'; r.querySelector('.copy').style.display = n > 1 ? '' : 'none'; });
+  const inCart = S.cart.filter(c => c.pid === p.id).reduce((s, c) => s + c.qty, 0);
+  const now = lineAmt(p, inCart + n) - lineAmt(p, inCart);
+  $('pP' + i).innerHTML = '共 ' + n + ' 張　' + money(now) + (inCart ? '<div class="small mute">（購物清單已有 ' + inCart + ' 張，合計 ' + (inCart + n) + ' 張 ' + money(lineAmt(p, inCart + n)) + '）</div>' : '') +
+    (p.price * n > now ? '<div class="small" style="color:#7BD88F">比單買省 ' + money(p.price * (inCart + n) - lineAmt(p, inCart + n)) + '</div>' : '');
 }
 function groupSel(key, k) {
   const p = S.d.products[k];
@@ -495,6 +535,17 @@ function groupSel(key, k) {
 function addCart(i, key) {
   if (key === undefined) key = i;
   const p = S.d.products[i];
+  if (p.tiers) {
+    const inputs = Array.from($('pR' + i).querySelectorAll('input'));
+    const qty = inputs.length; if (!qty) { toast('請至少加一張'); return; }
+    const codes = inputs.map(x => x.value.trim()).filter(Boolean);
+    const prev = S.cart.find(c => c.pid === p.id);
+    if ((prev ? prev.qty : 0) + qty > 20) { toast('最多 20 張'); return; }
+    if (prev) { prev.qty += qty; prev.codes = prev.codes.concat(codes); }
+    else S.cart.push({ pid: p.id, name: p.name, price: p.price, tiers: p.tiers, extra: p.extra, qty: qty, student: '', show: '', cap: '', photo: p.photo, codes: codes });
+    $('pR' + i).innerHTML = ''; addPhotoRow(i);
+    toast('已加入：' + p.name + ' ' + qty + ' 張'); renderCart(); renderBar(); return;
+  }
   const qty = Math.floor(Number($('pQ' + key).value));
   if (!(qty >= 1 && qty <= 20)) { toast('數量需為 1–20'); return; }
   const student = p.needStudent ? String($('pS' + key).value || '').trim() : '';
@@ -518,10 +569,11 @@ function renderCart() {
   const t = priced();
   let h = '<table><tr><th>項目</th><th class="r">金額</th><th></th></tr>';
   t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="r">' + money(x.price) + '</td><td></td></tr>');
-  S.cart.forEach((c, i) => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + (c.student ? '［' + esc(stuName(c.student)) + '］' : '') + codesText(c) + ' x' + c.qty + '</td><td class="r">' + money(c.price * c.qty) + '</td><td class="r"><button class="ghost copy" onclick="S.cart.splice(' + i + ',1);renderCart();renderBar()">移除</button></td></tr>');
+  S.cart.forEach((c, i) => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + (c.student ? '［' + esc(stuName(c.student)) + '］' : '') + codesText(c) + ' x' + c.qty + '</td><td class="r">' + money(lineAmt(c, c.qty)) + '</td><td class="r"><button class="ghost copy" onclick="S.cart.splice(' + i + ',1);renderCart();renderBar();refreshPhotoPrices()">移除</button></td></tr>');
   h += '<tr><td><b>合計</b></td><td class="r"><b>' + money(grandTotal()) + '</b></td><td></td></tr></table>';
   $('cartList').innerHTML = (t.length || S.cart.length) ? h : '<div class="mute">購物清單是空的</div>';
 }
+function refreshPhotoPrices() { S.d.products.forEach((p, i) => { if (p.tiers && $('pR' + i)) updPhoto(i); }); }
 function parseCodes(v) { return String(v || '').split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean); }
 function codesText(c) { return c.photo ? (c.codes.length ? '［檔號 ' + esc(c.codes.join('、')) + '］' : '［檔號之後填］') : ''; }
 let GAL_TARGET = null, GAL_FOLDERS = null, GAL_CUR = null;
@@ -574,8 +626,8 @@ function pickCode(code) {
 function renderStep3() {
   const t = priced();
   let h = '<table><tr><th>項目</th><th>學員／照片檔號</th><th class="r">金額</th></tr>';
-  t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + (x.zone === 'C' ? '' : '購票後登入「我的訂單」填寫') + '</td><td class="r">' + money(x.price) + '</td></tr>');
-  S.cart.forEach(c => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + ' x' + c.qty + '</td><td>' + esc(c.student ? stuName(c.student) : '') + codesText(c) + '</td><td class="r">' + money(c.price * c.qty) + '</td></tr>');
+  t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + ((S.d.zoneInfo || {})[x.zone] ? '贈品：' + esc(S.d.zoneInfo[x.zone]) : '') + '</td><td class="r">' + money(x.price) + '</td></tr>');
+  S.cart.forEach(c => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + ' x' + c.qty + '</td><td>' + esc(c.student ? stuName(c.student) : '') + codesText(c) + '</td><td class="r">' + money(lineAmt(c, c.qty)) + '</td></tr>');
   h += '<tr><td colspan="2"><b>應付總額</b></td><td class="r total">' + money(grandTotal()) + '</td></tr></table>';
   $('summary').innerHTML = h;
   $('bankAmt').textContent = money(grandTotal());
