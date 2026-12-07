@@ -58,7 +58,9 @@
   select,input[type=text],input[type=email],input[type=tel],input[type=number]{background:#0e0707;color:var(--txt);border:1px solid #5A2A28;padding:9px 10px;font:inherit;width:100%}
   .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
   .prod{border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:8px}
-  .prod img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#222}
+  .prod img{width:100%;aspect-ratio:4/5;object-fit:cover;background:#222}
+  .prod .thumbs{display:flex;gap:6px;margin-top:-2px}
+  .prod .thumbs img{width:56px;height:56px;aspect-ratio:auto;cursor:pointer;border:1px solid var(--line)}
   .prod .ph{width:100%;aspect-ratio:4/3;background:#1E0B0B;display:flex;align-items:center;justify-content:center;color:#5A2A28;font-family:Montserrat;letter-spacing:4px}
   .price{font-family:Montserrat;font-weight:700;font-size:18px}
   .bar{position:fixed;left:0;right:0;bottom:0;background:#120707;border-top:2px solid var(--red);padding:12px 16px;z-index:5}
@@ -83,6 +85,7 @@
   @media(max-width:600px){.mybtn{position:static;display:inline-block;margin-top:12px}}
   .loading{position:fixed;inset:0;background:rgba(11,5,5,.7);z-index:40;display:flex;align-items:center;justify-content:center;font-size:18px}
   .ok{color:#7BD88F}.err{color:#FF8A80}
+  .warn-note{margin-top:10px;padding:10px 12px;border:1px solid #8a6a1f;background:#241a06;color:#FFD166;font-size:14px}
   @media(max-width:600px){:root{--seat:22px} .total{font-size:20px} header .sub{font-size:18px}}
 </style>
 </head>
@@ -95,11 +98,18 @@
     <img class="title" src="assets/title.png" alt="EVOLUTION">
     <div class="sub">暨 冬季成果展</div>
     <div class="meta" id="meta"></div>
-    <a class="mybtn" href="https://script.google.com/macros/s/AKfycbxyt-SboO8CMlUBwu27fc-SdDm78mV-egfaI0M97vltUtKx6nnEsLhFYSQNhDWqynuX/exec" target="_top">我的訂單（Google 登入）</a>
+    <a class="mybtn" id="myBtn" href="https://script.google.com/macros/s/AKfycbxyt-SboO8CMlUBwu27fc-SdDm78mV-egfaI0M97vltUtKx6nnEsLhFYSQNhDWqynuX/exec" target="_top">我的訂單</a>
   </header>
 
   <div class="steps"><div id="st1" class="on">1 選位</div><div id="st2">2 加購</div><div id="st3">3 結帳</div></div>
   <div id="closed" class="card hide" style="text-align:center"><h2>目前尚未開放購票</h2><div class="mute">請留意官方公告</div></div>
+  <div id="gate" class="card hide" style="text-align:center;padding:36px 18px">
+    <h2>購票前請先用 Google 帳號登入</h2>
+    <div class="mute" style="margin-bottom:18px">登入後才會留有購票紀錄，也方便之後查詢訂單與挑選照片。</div>
+    <a class="btn" id="gateBtn" style="display:inline-block;text-decoration:none" target="_top">用 Google 登入並開始購票</a>
+    <div class="small mute" style="margin-top:14px">若在 LINE／IG 內開啟無法登入，請改用 Safari 或 Chrome 開啟本頁。</div>
+  </div>
+  <div id="whoBar" class="small mute hide" style="text-align:center;margin:-8px 0 14px"></div>
 
   <!-- STEP 1 -->
   <section id="step1" class="hide">
@@ -148,7 +158,7 @@
       <div class="grid2">
         <label>姓名<input type="text" id="bName" autocomplete="name"></label>
         <label>電話<input type="tel" id="bPhone" autocomplete="tel" placeholder="09xxxxxxxx"></label>
-        <label>Email（電子票券寄送；建議填 Gmail，之後可用同一個 Google 帳號登入「我的訂單」）<input type="email" id="bEmail" autocomplete="email"></label>
+        <label>Email（Google 登入帳號，電子票券寄到這裡）<input type="email" id="bEmail" readonly style="opacity:.8"></label>
       </div>
     </div>
     <div class="card">
@@ -184,13 +194,14 @@
 <div class="loading hide" id="loading">處理中…</div>
 <div class="modal hide" id="modal" onclick="if(event.target===this)this.classList.add('hide')"><div class="box">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="mTitle">選擇照片檔號</h2><button class="ghost" onclick="$('modal').classList.add('hide')">關閉</button></div>
-  <div class="small mute">預覽圖為浮水印縮圖，點選照片即可帶入檔號。購買後將寄送原始精修檔。</div>
+  <div class="small mute">購買後將寄送原始精修檔。</div>
   <div id="galStu" style="margin:10px 0"></div>
   <div class="gal" id="gal"></div>
 </div></div>
 
 <script>
 const $ = id => document.getElementById(id);
+const LOGIN_URL = 'https://script.google.com/macros/s/AKfycbxyt-SboO8CMlUBwu27fc-SdDm78mV-egfaI0M97vltUtKx6nnEsLhFYSQNhDWqynuX/exec';
 const SHOWS = ['午場', '晚場'];
 const S = { d: null, show: '午場', sel: { '午場': [], '晚場': [] }, stu: {}, holdId: null, exp: 0, cart: [], step: 1, una: { '午場': new Set(), '晚場': new Set() } };
 let seatPx = window.innerWidth < 600 ? 22 : 23;
@@ -242,15 +253,33 @@ function cartTotal() { return S.cart.reduce((s, c) => s + c.price * c.qty, 0); }
 function grandTotal() { return priced().reduce((s, t) => s + t.price, 0) + cartTotal(); }
 
 /* ---------- 初始化 ---------- */
+let TOKEN = '';
+(function () {
+  const q = (new URLSearchParams(location.search).get('t') || '').replace(/[^A-Za-z0-9_\-.]/g, '');
+  if (q) { try { sessionStorage.setItem('evoT', q); } catch (e) { } history.replaceState(null, '', location.pathname); }
+  try { TOKEN = q || sessionStorage.getItem('evoT') || ''; } catch (e) { TOKEN = q; }
+})();
+function showGate(msg) {
+  ['step1', 'step2', 'step3', 'step4', 'bar', 'whoBar'].forEach(id => $(id).classList.add('hide'));
+  document.querySelector('.steps').classList.add('hide');
+  $('gateBtn').href = LOGIN_URL + '?next=buy';
+  $('gate').classList.remove('hide');
+  if (msg) toast(msg);
+}
 busy(true);
-call('getInitData').then(d => {
-  busy(false); S.d = d;
+Promise.all([call('getInitData'), TOKEN ? call('whoami', TOKEN) : Promise.resolve({ email: '' })]).then(([d, me]) => {
+  busy(false); S.d = d; S.email = me.email || '';
   SHOWS.forEach(sh => S.una[sh] = new Set(d.unavailable[sh]));
   $('meta').textContent = d.date + '｜' + d.venue;
   if (!d.open) { $('closed').classList.remove('hide'); return; }
+  if (!S.email) { try { sessionStorage.removeItem('evoT'); } catch (e) { } return showGate(); }
+  $('whoBar').innerHTML = '已登入：<b style="color:var(--txt)">' + esc(S.email) + '</b>';
+  $('whoBar').classList.remove('hide');
+  $('myBtn').href = 'me.html?t=' + encodeURIComponent(TOKEN);
+  $('bEmail').value = S.email;
   ['A', 'B', 'C'].forEach(z => $('p' + z).textContent = money(d.prices[z]));
   $('rules').innerHTML = '・每場每筆最多 ' + d.maxPerShow + ' 張，座位須同一排連號（可跨走道），且不可留下單一空位<br>・單場購買 2 張以上：最貴一張原價，其餘 ' + Math.round(d.discount * 100) / 10 + ' 折<br>・按「下一步」後座位保留 ' + d.holdMinutes + ' 分鐘，請於時間內完成匯款與送出';
-  $('zoneInfo').innerHTML = ['A', 'B', 'C'].filter(z => d.zoneInfo[z]).map(z => '<b>' + z + ' 區</b>：' + esc(d.zoneInfo[z])).join('<br>');
+  $('zoneInfo').innerHTML = ['A', 'B', 'C'].filter(z => d.zoneInfo[z]).map(z => '<b>' + z + ' 區</b>：' + esc(d.zoneInfo[z])).join('<br>') + photoNote();
   const b = d.bank;
   $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
     '<br>帳號：<b>' + esc(b.account) + '</b><button class="copy" onclick="copyTxt(\'' + esc(b.account) + '\')">複製</button>' +
@@ -259,6 +288,10 @@ call('getInitData').then(d => {
   setInterval(() => { if (S.step === 1) refreshSeats(); }, 30000);
 }).catch(e => { busy(false); toast('載入失敗：' + e.message); });
 
+function photoNote() {
+  const p = S.d && S.d.photo; if (!p || !p.deadline) return '';
+  return '<div class="warn-note">📷 照片請於 <b>' + esc(p.deadline) + '</b> 前確認挑好（A 區小卡與個人照、加購的個人照／小卡），未選好者小卡可能無法於 1/2 領取。</div>';
+}
 function copyTxt(t) { navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('已複製')); }
 
 function refreshSeats() {
@@ -406,38 +439,58 @@ setInterval(() => {
 /* ---------- STEP 2 加購 ---------- */
 function renderStep2() {
   const d = S.d;
-  const capIdx = d.products.map((p, i) => p.cap ? i : -1).filter(i => i >= 0);
+  const gname = p => String(p.name).indexOf('｜') >= 0 ? String(p.name).split('｜')[0] : '';
+  const groups = {}; d.products.forEach((p, i) => { const g = gname(p); if (g) (groups[g] = groups[g] || []).push(i); });
   const prodField = (p, key) => {
     let opts = '';
     if (p.needStudent) opts += '<label class="small">學員' + stuField('pS' + key, '', '') + '</label>';
-    if (p.photo) opts += '<label class="small">照片檔號（選填，也可購買後再到「我的訂單」填寫）<div style="display:flex;gap:6px"><input type="text" id="pC' + key + '" placeholder="例如 001_01，多個用、分隔"><button type="button" class="ghost" style="white-space:nowrap" onclick="openGallery(\'pC' + key + '\')">瀏覽照片</button></div></label>';
-    if (p.needShow) opts += '<label class="small">場次<select id="pW' + key + '">' + d.shows.map(s => '<option value="' + s.name + '">' + s.name + '｜' + esc(s.title) + '</option>').join('') + '</select></label>';
+    if (p.photo) opts += '<label class="small">照片檔號（選填，也可購買後到「我的訂單」填寫）<div style="display:flex;gap:6px"><input type="text" id="pC' + key + '" placeholder="點「挑選照片」帶入，多個用、分隔"><button type="button" class="ghost" style="white-space:nowrap" onclick="openGallery(\'pC' + key + '\')">挑選照片</button></div></label>';
+    if (p.needShow) opts += '<label class="small">' + (p.cap ? '場次' : '取貨場次') + '<select id="pW' + key + '">' + d.shows.map(s => '<option value="' + s.name + '">' + s.name + '｜' + esc(s.title) + '</option>').join('') + '</select></label>';
     return opts + '<label class="small">數量<input type="number" id="pQ' + key + '" min="1" max="20" value="1"></label>';
   };
-  const img = p => p.img ? '<img src="' + esc(p.img) + '" alt="">' : '<div class="ph">MIXCIN</div>';
+  const imgs = p => String(p.img || '').split(/[,\s]+/).filter(Boolean);
+  const gallery = (p, key) => {
+    const list = imgs(p);
+    if (!list.length) return '<div class="ph" id="pI' + key + '">MIXCIN</div>';
+    return '<img id="pI' + key + '" src="' + esc(list[0]) + '" alt="">' +
+      '<div class="thumbs" id="pTh' + key + '">' + (list.length > 1 ? list.map(u => '<img src="' + esc(u) + '" onclick="$(\'pI' + key + '\').src=this.src" alt="">').join('') : '') + '</div>';
+  };
   const cards = [];
   d.products.forEach((p, i) => {
-    if (p.cap) {
-      if (i !== capIdx[0]) return; // 妝髮服務合併成一張卡
-      const list = capIdx.map(k => d.products[k]).filter(x => x.price !== null);
-      const first = list[0] || p;
-      const groupName = String(first.name).split('｜')[0];
-      const cap = '<div class="small mute">剩餘名額：' + SHOWS.map(sh => sh + ' 妝 ' + d.capRemain[sh]['妝'] + '／髮 ' + d.capRemain[sh]['髮']).join('；') + '</div>';
-      const sel = '<label class="small">服務項目<select id="pTMK" onchange="$(\'pPMK\').textContent=money(S.d.products[this.value].price)">' +
-        capIdx.filter(k => d.products[k].price !== null).map(k => { const x = d.products[k]; return '<option value="' + k + '">' + esc(String(x.name).split('｜').pop()) + '　' + money(x.price) + '</option>'; }).join('') + '</select></label>';
-      cards.push('<div class="prod">' + img(first) + '<b style="font-size:17px">' + esc(groupName) + '</b><div class="small mute">' + esc(first.desc) + '</div>' + cap +
-        (list.length ? '<div class="price" id="pPMK">' + money(first.price) + '</div>' + sel + prodField(first, 'MK') +
-          '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(Number($(\'pTMK\').value),\'MK\')">加入</button></div>'
+    const g = gname(p);
+    if (g && groups[g].length > 1) {
+      const gi = groups[g];
+      if (i !== gi[0]) return;
+      const key = 'G' + i;
+      const list = gi.filter(k => d.products[k].price !== null);
+      const first = d.products[list[0] !== undefined ? list[0] : i];
+      const hasCap = gi.some(k => d.products[k].cap);
+      const cap = hasCap ? '<div class="small mute">剩餘名額：' + SHOWS.map(sh => sh + ' 妝 ' + d.capRemain[sh]['妝'] + '／髮 ' + d.capRemain[sh]['髮']).join('；') + '</div>' : '';
+      const sel = '<label class="small">選擇款式<select id="pT' + key + '" onchange="groupSel(\'' + key + '\', Number(this.value))">' +
+        list.map(k => { const x = d.products[k]; return '<option value="' + k + '">' + esc(String(x.name).split('｜').slice(1).join('｜')) + '　' + money(x.price) + '</option>'; }).join('') + '</select></label>';
+      cards.push('<div class="prod">' + gallery(first, key) + '<b style="font-size:17px">' + esc(g) + '</b><div class="small mute" id="pD' + key + '">' + esc(first.desc) + '</div>' + cap +
+        (list.length ? '<div class="price" id="pP' + key + '">' + money(first.price) + '</div>' + sel + prodField(first, key) +
+          '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(Number($(\'pT' + key + '\').value),\'' + key + '\')">加入</button></div>'
           : '<div class="price">價格待公布</div>') + '</div>');
       return;
     }
     const ok = p.price !== null;
-    cards.push('<div class="prod">' + img(p) + '<b style="font-size:17px">' + esc(p.name) + '</b><div class="small mute">' + esc(p.desc) + '</div>' +
+    cards.push('<div class="prod">' + gallery(p, i) + '<b style="font-size:17px">' + esc(p.name) + '</b><div class="small mute">' + esc(p.desc) + '</div>' +
+      (p.photo ? photoNote() : '') +
       '<div class="price">' + (ok ? money(p.price) : '價格待公布') + '</div>' +
       (ok ? prodField(p, i) + '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(' + i + ')">加入</button></div>' : '') + '</div>');
   });
   $('prods').innerHTML = cards.join('');
   renderCart();
+}
+function groupSel(key, k) {
+  const p = S.d.products[k];
+  $('pP' + key).textContent = money(p.price);
+  $('pD' + key).textContent = p.desc || '';
+  const list = String(p.img || '').split(/[,\s]+/).filter(Boolean);
+  const main = $('pI' + key), th = $('pTh' + key);
+  if (main && main.tagName === 'IMG' && list.length) main.src = list[0];
+  if (th) th.innerHTML = list.length > 1 ? list.map(u => '<img src="' + esc(u) + '" onclick="$(\'pI' + key + '\').src=this.src" alt="">').join('') : '';
 }
 function addCart(i, key) {
   if (key === undefined) key = i;
@@ -471,31 +524,50 @@ function renderCart() {
 }
 function parseCodes(v) { return String(v || '').split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean); }
 function codesText(c) { return c.photo ? (c.codes.length ? '［檔號 ' + esc(c.codes.join('、')) + '］' : '［檔號之後填］') : ''; }
-let GAL_TARGET = null;
+let GAL_TARGET = null, GAL_FOLDERS = null, GAL_CUR = null;
+const thumbUrl = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400';
 function openGallery(target) {
   GAL_TARGET = target;
-  const list = S.d.students;
-  $('galStu').innerHTML = list.length
-    ? '<select id="galSel" onchange="loadGal(this.value)"><option value="">請先選擇學員</option>' + list.map(s => '<option value="' + esc(s.id) + '">' + esc(s.id + ' ' + s.name + (s.group ? '（' + s.group + '）' : '')) + '</option>').join('') + '</select>'
-    : '<div style="display:flex;gap:8px"><input type="text" id="galSel" placeholder="輸入學員編號"><button class="ghost" onclick="loadGal($(\'galSel\').value)">查看</button></div>';
-  $('gal').innerHTML = '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">請先選擇學員</div>';
   $('modal').classList.remove('hide');
+  $('gal').innerHTML = '';
+  if (GAL_FOLDERS) return renderGalTabs();
+  $('galStu').innerHTML = '<div class="mute">讀取照片資料夾中…</div>';
+  call('getPhotoFolders').then(fs => { GAL_FOLDERS = fs; renderGalTabs(); })
+    .catch(e => { $('galStu').innerHTML = '<div class="err">讀取失敗：' + esc(e.message) + '</div>'; });
 }
-function loadGal(v) {
-  v = String(v || '').trim(); if (!v) return;
-  busy(true);
-  call('getPreviews', v).then(list => {
-    busy(false);
-    $('gal').innerHTML = list.length
-      ? list.map(x => '<div data-code="' + esc(x.code) + '" onclick="pickCode(this.dataset.code)" style="background-image:url(\'' + x.src + '\')"><span>' + esc(x.code) + '</span></div>').join('')
-      : '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">這位學員的預覽照片尚未上傳</div>';
-  }).catch(e => { busy(false); toast('讀取失敗：' + e.message); });
+function renderGalTabs() {
+  const fs = GAL_FOLDERS || [];
+  if (!fs.length) { $('galStu').innerHTML = '<div class="mute">照片尚未上傳</div>'; return; }
+  $('galStu').innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap">' + fs.map(f =>
+    '<button class="ghost galtab" data-id="' + esc(f.id) + '" onclick="loadGal(this.dataset.id,1)" style="text-align:left"><b>' + esc(f.name) + '</b>' +
+    (f.note ? '<div class="small mute">' + esc(f.note) + '</div>' : '') + '</button>').join('') + '</div>' +
+    '<div class="small mute" style="margin-top:8px">點選照片即可帶入檔號（檔號＝檔名）。想看大圖可<a id="galOpen" target="_blank" rel="noopener" style="color:var(--txt)">在雲端硬碟開啟此資料夾</a>。</div>' +
+    '<div id="galPager" style="display:flex;gap:10px;align-items:center;margin-top:8px"></div>';
+  loadGal(GAL_CUR || fs[0].id, 1);
+}
+function loadGal(fid, page) {
+  GAL_CUR = fid;
+  document.querySelectorAll('.galtab').forEach(b => b.style.borderColor = b.dataset.id === fid ? 'var(--sel)' : '');
+  const f = (GAL_FOLDERS || []).find(x => x.id === fid); if (f && $('galOpen')) $('galOpen').href = f.url;
+  $('gal').innerHTML = '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">載入中…</div>';
+  call('getPhotoPage', fid, page).then(r => {
+    $('gal').innerHTML = r.items.length
+      ? r.items.map(x => '<div data-code="' + esc(x.code) + '" onclick="pickCode(this.dataset.code)" style="background-image:url(\'' + thumbUrl(x.id) + '\')"><span>' + esc(x.code) + '</span></div>').join('')
+      : '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">這個資料夾目前沒有照片</div>';
+    $('galPager').innerHTML = r.pages > 1
+      ? '<button class="ghost" ' + (r.page <= 1 ? 'disabled' : '') + ' onclick="loadGal(\'' + fid + '\',' + (r.page - 1) + ')">← 上一頁</button><span class="small">第 ' + r.page + ' / ' + r.pages + ' 頁（共 ' + r.total + ' 張）</span><button class="ghost" ' + (r.page >= r.pages ? 'disabled' : '') + ' onclick="loadGal(\'' + fid + '\',' + (r.page + 1) + ')">下一頁 →</button>'
+      : '<span class="small mute">共 ' + r.total + ' 張</span>';
+    $('modal').querySelector('.box').scrollTop = 0;
+  }).catch(e => { $('gal').innerHTML = '<div class="err">讀取失敗：' + esc(e.message) + '</div>'; });
 }
 function pickCode(code) {
   const el = $(GAL_TARGET); if (!el) return;
-  const arr = parseCodes(el.value); arr.push(code);
+  const need = Number(el.dataset.need || 0);
+  let arr = parseCodes(el.value);
+  if (need === 1) arr = [code];
+  else { if (need && arr.length >= need) { toast('最多 ' + need + ' 個檔號'); return; } arr.push(code); }
   el.value = arr.join('、'); el.dispatchEvent(new Event('input'));
-  $('modal').classList.add('hide'); toast('已帶入檔號 ' + code);
+  $('modal').classList.add('hide'); toast('已帶入檔號 ' + code + (need ? '，記得按「儲存照片檔號」' : ''));
 }
 
 /* ---------- STEP 3 結帳 ---------- */
@@ -509,21 +581,20 @@ function renderStep3() {
   $('bankAmt').textContent = money(grandTotal());
 }
 function submit() {
-  const buyer = { name: $('bName').value.trim(), phone: $('bPhone').value.trim(), email: $('bEmail').value.trim(), last5: $('bLast5').value.trim() };
+  const buyer = { name: $('bName').value.trim(), phone: $('bPhone').value.trim(), email: S.email, last5: $('bLast5').value.trim() };
   if (!buyer.name) return toast('請填寫姓名');
   if (!/^[0-9+\-\s()]{8,20}$/.test(buyer.phone)) return toast('請填寫正確的電話');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyer.email)) return toast('請填寫正確的 Email');
   if (!/^\d{5}$/.test(buyer.last5)) return toast('匯款帳號末五碼須為 5 位數字');
   if (!$('bConfirm').checked) return toast('請勾選「我已完成轉帳」');
   const tickets = priced().map(x => ({ show: x.show, key: x.key }));
   const items = S.cart.map(c => ({ pid: c.pid, qty: c.qty, student: c.student, show: c.show, codes: c.codes || [] }));
   busy(true);
-  call('submitOrder', { holdId: S.holdId, tickets: tickets, items: items, buyer: buyer }).then(r => {
+  call('submitOrder', { token: TOKEN, holdId: S.holdId, tickets: tickets, items: items, buyer: buyer }).then(r => {
     busy(false);
-    if (!r.ok) { toast(r.msg); if (r.expired) { S.holdId = null; S.exp = 0; refreshSeats().then(() => go(1)); } return; }
+    if (!r.ok) { if (r.relogin) { try { sessionStorage.removeItem('evoT'); } catch (e) { } return showGate(r.msg); } toast(r.msg); if (r.expired) { S.holdId = null; S.exp = 0; refreshSeats().then(() => go(1)); } return; }
     S.exp = 0;
     $('doneId').textContent = r.orderId;
-    $('doneMsg').innerHTML = '應付金額 ' + money(r.total) + '<br>確認信已寄至 ' + esc(buyer.email) + '。我們核對款項後，會再寄出含 QR Code 的電子票券。<br>個人照／小卡的照片檔號，可隨時<a style="color:var(--txt)" href="' + esc(S.d.loginUrl) + '" target="_top">用 Google 登入「我的訂單」</a>填寫（請用與訂單相同的 Gmail）。' + (S.d.contact ? '<br>如有問題請聯絡：' + esc(S.d.contact) : '');
+    $('doneMsg').innerHTML = '應付金額 ' + money(r.total) + '<br>確認信已寄至 ' + esc(buyer.email) + '。我們核對款項後，會再寄出含 QR Code 的電子票券。<br>個人照／小卡的照片檔號，可到<a style="color:var(--txt)" href="me.html?t=' + encodeURIComponent(TOKEN) + '">「我的訂單」</a>填寫。' + photoNote() + (S.d.contact ? '<br>如有問題請聯絡：' + esc(S.d.contact) : '');
     go(4);
   }).catch(e => { busy(false); toast('送出失敗：' + e.message); });
 }
