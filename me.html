@@ -101,7 +101,7 @@ function render() {
   h += '<div class="card small">' +
     (D.deadline ? '📷 照片請於 <b class="warn">' + esc(D.photo && D.photo.deadline || D.deadline) + '</b> 前確認挑好，未選好者小卡可能無法於 1/2 領取。' + (D.closed ? '<b>（已截止，僅能查看）</b>' : '') + '<br>' : '') +
     '照片可從三個資料夾挑選：<b>選出小檔</b>（現場已與攝影師確認的檔案）、<b>未挑小檔A</b>（正式拍攝日所拍）、<b>未挑小檔B</b>（補拍日所拍），按「瀏覽照片」即可挑選。<br>' +
-    '個人照電子檔每一張填一個檔號；檔號經我們確認後（顯示 🔒）就無法再修改。</div>';
+    'A 區票券贈送的個人照電子檔與個人小卡吊飾組使用<b>同一張照片</b>，只需填一個檔號；加購的個人照每一張填一個檔號。檔號經我們確認後（顯示 🔒）就無法再修改。</div>';
   if (!D.orders.length) {
     h += '<div class="card" style="text-align:center">找不到這個 Google 帳號的訂單。<div class="small mute" style="margin-top:6px">訂單是依購票時填寫的 Email 查詢，請確認登入的帳號與購票 Email 相同。' + (D.contact ? '<br>如有問題請聯絡：' + esc(D.contact) : '') + '</div></div>';
     $('main').innerHTML = h; return;

@@ -298,7 +298,7 @@ Promise.all([call('getInitData'), TOKEN ? call('whoami', TOKEN) : Promise.resolv
 
 function photoNote() {
   const p = S.d && S.d.photo; if (!p || !p.deadline) return '';
-  return '<div class="warn-note">📷 照片請於 <b>' + esc(p.deadline) + '</b> 前確認挑好（個人照電子檔、個人小卡吊飾組），未選好者小卡可能無法於 1/2 領取。</div>';
+  return '<div class="warn-note">📷 照片請於 <b>' + esc(p.deadline) + '</b> 前確認挑好（A／B 區贈品、加購的個人照／小卡），未選好者小卡可能無法於 1/2 領取。</div>';
 }
 function copyTxt(t) { navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('已複製')); }
 
@@ -414,6 +414,7 @@ function renderTickets() {
     const gift = (S.d.zoneInfo || {})[x.zone];
     h += '<tr><td>' + x.show + '</td><td>' + x.key + '</td><td>' + x.zone + '</td><td>' +
       '<span class="small' + (gift ? '' : ' mute') + '">' + (gift ? esc(gift) : '—') + '</span>' +
+      (x.zone === 'A' || x.zone === 'B' ? '<div class="small mute">照片檔號：購票後登入「我的訂單」填寫</div>' : '') +
       '</td><td class="r">' + (x.price !== x.base ? '<s class="mute small">' + money(x.base) + '</s> ' : '') + money(x.price) + '</td></tr>';
   });
   h += '</table>';
