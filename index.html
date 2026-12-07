@@ -484,13 +484,14 @@ function renderStep2() {
       return;
     }
     const ok = p.price !== null;
-    if (ok && p.tiers) {
+    if (ok && (p.tiers || p.photo)) {
+      const u = unitOf(p);
       cards.push('<div class="prod">' + gallery(p, i) + '<b style="font-size:17px">' + esc(p.name) + '</b><div class="small mute">' + esc(p.desc) + '</div>' +
         (p.photo ? photoNote() : '') +
-        '<div class="small" style="margin:4px 0 2px;color:#FFD166">' + esc(tierText(p)) + '</div>' +
-        '<div class="small">每一張一個照片檔號（選填，也可購買後到「我的訂單」填寫）</div>' +
+        '<div class="small" style="margin:4px 0 2px;color:#FFD166">' + esc(p.tiers ? tierText(p) : '每' + u + ' ' + money(p.price)) + '</div>' +
+        '<div class="small">每一' + u + '挑一個照片檔號（選填，也可購買後到「我的訂單」填寫）</div>' +
         '<div id="pR' + i + '" style="display:flex;flex-direction:column;gap:6px"></div>' +
-        '<button type="button" class="ghost" onclick="addPhotoRow(' + i + ')">＋ 再加一張</button>' +
+        '<button type="button" class="ghost" onclick="addPhotoRow(' + i + ')">＋ 再加一' + u + '</button>' +
         '<div class="price" id="pP' + i + '"></div>' +
         '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(' + i + ')">加入</button></div></div>');
       return;
@@ -501,13 +502,14 @@ function renderStep2() {
       (ok ? prodField(p, i) + '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(' + i + ')">加入</button></div>' : '') + '</div>');
   });
   $('prods').innerHTML = cards.join('');
-  d.products.forEach((p, i) => { if (p.price !== null && p.tiers && $('pR' + i)) addPhotoRow(i); });
+  d.products.forEach((p, i) => { if (p.price !== null && (p.tiers || p.photo) && $('pR' + i)) addPhotoRow(i); });
   renderCart();
 }
 let PHOTO_SEQ = 0;
+function unitOf(p) { return /組/.test(p.name) && !p.tiers ? '組' : '張'; }
 function addPhotoRow(i) {
   const box = $('pR' + i); if (!box) return;
-  if (box.children.length >= 20) { toast('一次最多 20 張'); return; }
+  if (box.children.length >= 20) { toast('一次最多 20 ' + unitOf(S.d.products[i])); return; }
   const id = 'pC' + i + '_' + (++PHOTO_SEQ);
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;gap:6px;align-items:center';
@@ -519,10 +521,10 @@ function addPhotoRow(i) {
 function updPhoto(i) {
   const box = $('pR' + i); if (!box) return;
   const p = S.d.products[i]; const rows = Array.from(box.children); const n = rows.length;
-  rows.forEach((r, k) => { r.querySelector('.pn').textContent = '第 ' + (k + 1) + ' 張'; r.querySelector('.copy').style.display = n > 1 ? '' : 'none'; });
+  const u = unitOf(p); rows.forEach((r, k) => { r.querySelector('.pn').textContent = '第 ' + (k + 1) + ' ' + u; r.querySelector('.copy').style.display = n > 1 ? '' : 'none'; });
   const inCart = S.cart.filter(c => c.pid === p.id).reduce((s, c) => s + c.qty, 0);
   const now = lineAmt(p, inCart + n) - lineAmt(p, inCart);
-  $('pP' + i).innerHTML = '共 ' + n + ' 張　' + money(now) + (inCart ? '<div class="small mute">（購物清單已有 ' + inCart + ' 張，合計 ' + (inCart + n) + ' 張 ' + money(lineAmt(p, inCart + n)) + '）</div>' : '') +
+  $('pP' + i).innerHTML = '共 ' + n + ' ' + u + '　' + money(now) + (inCart ? '<div class="small mute">（購物清單已有 ' + inCart + ' ' + u + '，合計 ' + (inCart + n) + ' ' + u + ' ' + money(lineAmt(p, inCart + n)) + '）</div>' : '') +
     (p.price * n > now ? '<div class="small" style="color:#7BD88F">比單買省 ' + money(p.price * (inCart + n) - lineAmt(p, inCart + n)) + '</div>' : '');
 }
 function groupSel(key, k) {
@@ -537,7 +539,7 @@ function groupSel(key, k) {
 function addCart(i, key) {
   if (key === undefined) key = i;
   const p = S.d.products[i];
-  if (p.tiers) {
+  if (p.tiers || p.photo) {
     const inputs = Array.from($('pR' + i).querySelectorAll('input'));
     const qty = inputs.length; if (!qty) { toast('請至少加一張'); return; }
     const codes = inputs.map(x => x.value.trim()).filter(Boolean);
@@ -546,7 +548,7 @@ function addCart(i, key) {
     if (prev) { prev.qty += qty; prev.codes = prev.codes.concat(codes); }
     else S.cart.push({ pid: p.id, name: p.name, price: p.price, tiers: p.tiers, extra: p.extra, qty: qty, student: '', show: '', cap: '', photo: p.photo, codes: codes });
     $('pR' + i).innerHTML = ''; addPhotoRow(i);
-    toast('已加入：' + p.name + ' ' + qty + ' 張'); renderCart(); renderBar(); return;
+    toast('已加入：' + p.name + ' ' + qty + ' ' + unitOf(p)); renderCart(); renderBar(); refreshPhotoPrices(); return;
   }
   const qty = Math.floor(Number($('pQ' + key).value));
   if (!(qty >= 1 && qty <= 20)) { toast('數量需為 1–20'); return; }
@@ -575,7 +577,7 @@ function renderCart() {
   h += '<tr><td><b>合計</b></td><td class="r"><b>' + money(grandTotal()) + '</b></td><td></td></tr></table>';
   $('cartList').innerHTML = (t.length || S.cart.length) ? h : '<div class="mute">購物清單是空的</div>';
 }
-function refreshPhotoPrices() { S.d.products.forEach((p, i) => { if (p.tiers && $('pR' + i)) updPhoto(i); }); }
+function refreshPhotoPrices() { S.d.products.forEach((p, i) => { if ((p.tiers || p.photo) && $('pR' + i)) updPhoto(i); }); }
 function parseCodes(v) { return String(v || '').split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean); }
 function codesText(c) { return c.photo ? (c.codes.length ? '［檔號 ' + esc(c.codes.join('、')) + '］' : '［檔號之後填］') : ''; }
 let GAL_TARGET = null, GAL_FOLDERS = null, GAL_CUR = null;
@@ -589,20 +591,38 @@ function openGallery(target) {
   call('getPhotoFolders').then(fs => { GAL_FOLDERS = fs; renderGalTabs(); })
     .catch(e => { $('galStu').innerHTML = '<div class="err">讀取失敗：' + esc(e.message) + '</div>'; });
 }
+let GAL_TOP = null;
 function renderGalTabs() {
   const fs = GAL_FOLDERS || [];
   if (!fs.length) { $('galStu').innerHTML = '<div class="mute">照片尚未上傳</div>'; return; }
   $('galStu').innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap">' + fs.map(f =>
-    '<button class="ghost galtab" data-id="' + esc(f.id) + '" onclick="loadGal(this.dataset.id,1)" style="text-align:left"><b>' + esc(f.name) + '</b>' +
+    '<button class="ghost galtab" data-id="' + esc(f.id) + '" onclick="selectTop(this.dataset.id)" style="text-align:left"><b>' + esc(f.name) + '</b>' +
     (f.note ? '<div class="small mute">' + esc(f.note) + '</div>' : '') + '</button>').join('') + '</div>' +
-    '<div class="small mute" style="margin-top:8px">點選照片即可帶入檔號（檔號＝檔名）。想看大圖可<a id="galOpen" target="_blank" rel="noopener" style="color:var(--txt)">在雲端硬碟開啟此資料夾</a>。</div>' +
+    '<div id="galGroups" style="margin-top:10px"></div>' +
+    '<div class="small mute" style="margin-top:8px">點選照片即可帶入檔號（檔號＝檔名）。找不到的話可以切換上方其他資料夾。想看大圖可<a id="galOpen" target="_blank" rel="noopener" style="color:var(--txt)">在雲端硬碟開啟此資料夾</a>。</div>' +
     '<div id="galPager" style="display:flex;gap:10px;align-items:center;margin-top:8px"></div>';
-  loadGal(GAL_CUR || fs[0].id, 1);
+  selectTop(GAL_TOP || fs[0].id);
+}
+function selectTop(fid) {
+  GAL_TOP = fid;
+  document.querySelectorAll('.galtab').forEach(b => b.style.borderColor = b.dataset.id === fid ? 'var(--sel)' : '');
+  const f = (GAL_FOLDERS || []).find(x => x.id === fid) || {};
+  if (!f.groups) { $('galGroups').innerHTML = ''; return loadGal(fid, 1); }
+  $('galGroups').innerHTML = '<div class="small" style="margin-bottom:6px">選擇組別：</div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+    f.groups.map(g => '<button class="ghost galgrp" data-id="' + esc(g.id) + '" onclick="loadGal(this.dataset.id,1)" style="padding:6px 10px;font-size:13px">' + esc(g.name) + '</button>').join('') + '</div>';
+  if (GAL_CUR && f.groups.some(g => g.id === GAL_CUR)) return loadGal(GAL_CUR, 1);
+  if ($('galOpen')) $('galOpen').href = f.url;
+  $('gal').innerHTML = '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">請先點選上方的組別</div>';
+  $('galPager').innerHTML = '';
+}
+function galFolder(fid) {
+  for (const f of (GAL_FOLDERS || [])) { if (f.id === fid) return f; const g = (f.groups || []).find(x => x.id === fid); if (g) return g; }
+  return null;
 }
 function loadGal(fid, page) {
   GAL_CUR = fid;
-  document.querySelectorAll('.galtab').forEach(b => b.style.borderColor = b.dataset.id === fid ? 'var(--sel)' : '');
-  const f = (GAL_FOLDERS || []).find(x => x.id === fid); if (f && $('galOpen')) $('galOpen').href = f.url;
+  document.querySelectorAll('.galgrp').forEach(b => { const on = b.dataset.id === fid; b.style.borderColor = on ? 'var(--sel)' : ''; b.style.color = on ? 'var(--sel)' : ''; });
+  const f = galFolder(fid); if (f && $('galOpen')) $('galOpen').href = f.url;
   $('gal').innerHTML = '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">載入中…</div>';
   call('getPhotoPage', fid, page).then(r => {
     $('gal').innerHTML = r.items.length

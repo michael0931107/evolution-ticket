@@ -100,7 +100,7 @@ function render() {
   let h = '<div class="card who"><div>已登入：<b style="color:var(--txt)">' + esc(D.email) + '</b></div><a href="' + esc(LOGIN_URL) + '" target="_top" class="small">切換帳號</a></div>';
   h += '<div class="card small">' +
     (D.deadline ? '📷 照片請於 <b class="warn">' + esc(D.photo && D.photo.deadline || D.deadline) + '</b> 前確認挑好，未選好者小卡可能無法於 1/2 領取。' + (D.closed ? '<b>（已截止，僅能查看）</b>' : '') + '<br>' : '') +
-    '照片可從三個資料夾挑選：<b>選出小檔</b>（現場已與攝影師確認的檔案）、<b>未挑小檔A</b>（正式拍攝日所拍）、<b>未挑小檔B</b>（補拍日所拍），按「瀏覽照片」即可挑選。<br>' +
+    '按「挑選照片」會先開啟 <b>2027成發</b>（依組別分類），選自己的組別找照片；找不到再切換到 <b>選出小檔</b>（現場已與攝影師確認的檔案）、<b>未挑小檔A</b>（正式拍攝日所拍）、<b>未挑小檔B</b>（補拍日所拍）。每一張挑一個檔號。<br>' +
     'A 區票券贈送的個人照電子檔與個人小卡吊飾組使用<b>同一張照片</b>，只需填一個檔號；加購的個人照每一張填一個檔號。檔號經我們確認後（顯示 🔒）就無法再修改。</div>';
   if (!D.orders.length) {
     h += '<div class="card" style="text-align:center">找不到這個 Google 帳號的訂單。<div class="small mute" style="margin-top:6px">訂單是依購票時填寫的 Email 查詢，請確認登入的帳號與購票 Email 相同。' + (D.contact ? '<br>如有問題請聯絡：' + esc(D.contact) : '') + '</div></div>';
@@ -114,9 +114,11 @@ function render() {
       if (it.photo) {
         const p = it.photo, id = 'c_' + oi + '_' + ii;
         const state = p.confirmed ? '<span class="ok">🔒 已確認</span>' : (p.codes.length ? '' : '<span class="warn">尚未填寫</span>');
-        ph = '<div class="ph"><div class="small">' + esc(p.kind) + (p.need > 1 ? '｜可填 ' + p.need + ' 個檔號' : '') + '　' + state + '</div>' +
+        ph = '<div class="ph"><div class="small">' + esc(p.kind) + (p.need > 1 ? '｜共 ' + p.need + ' 張，每張挑一個檔號' : '') + '　' + state + '</div>' +
           (p.editable
-            ? '<div class="row"><input type="text" id="' + id + '" data-row="' + it.row + '" data-need="' + p.need + '" value="' + esc(p.codes.join('、')) + '" placeholder="照片檔號' + (p.need > 1 ? '，多個用、分隔' : '') + '"><button class="ghost" onclick="openGallery(\'' + id + '\')">挑選照片</button></div>'
+            ? Array.from({ length: Math.max(1, p.need) }, (_, k) => '<div class="row" style="margin-top:6px">' + (p.need > 1 ? '<span class="small mute" style="min-width:3.2em;align-self:center">第 ' + (k + 1) + ' 張</span>' : '') +
+                '<input type="text" id="' + id + '_' + k + '" data-row="' + it.row + '" data-need="1" value="' + esc(p.codes[k] || '') + '" placeholder="點「挑選照片」帶入檔號" style="flex:1;min-width:0">' +
+                '<button class="ghost" style="white-space:nowrap" onclick="openGallery(\'' + id + '_' + k + '\')">挑選照片</button></div>').join('')
             : '<div style="margin-top:4px;font-family:Montserrat,sans-serif">' + (p.codes.length ? esc(p.codes.join('、')) : '—') + '</div>') + '</div>';
         if (p.editable) editable = true;
       }
@@ -134,12 +136,14 @@ function seatLabel(key) { const p = String(key).split('-'); return p[0].charAt(0
 
 function save(oi) {
   const inputs = [...document.querySelectorAll('input[id^="c_' + oi + '_"]')];
-  const updates = [];
+  const byRow = {}; const order = [];
   for (const el of inputs) {
-    const codes = parseCodes(el.value); const need = Number(el.dataset.need);
-    if (codes.length > need) { toast('最多填 ' + need + ' 個檔號'); el.focus(); return; }
-    updates.push({ row: Number(el.dataset.row), codes: codes });
+    const codes = parseCodes(el.value);
+    if (codes.length > 1) { toast('每一格只能填一個檔號'); el.focus(); return; }
+    const r = Number(el.dataset.row); if (!byRow[r]) { byRow[r] = []; order.push(r); }
+    byRow[r] = byRow[r].concat(codes);
   }
+  const updates = order.map(r => ({ row: r, codes: byRow[r] }));
   busy(true);
   call('savePhotoCodes', TOKEN, updates).then(r => {
     busy(false);
@@ -159,20 +163,38 @@ function openGallery(target) {
   call('getPhotoFolders').then(fs => { GAL_FOLDERS = fs; renderGalTabs(); })
     .catch(e => { $('galStu').innerHTML = '<div class="err">讀取失敗：' + esc(e.message) + '</div>'; });
 }
+let GAL_TOP = null;
 function renderGalTabs() {
   const fs = GAL_FOLDERS || [];
   if (!fs.length) { $('galStu').innerHTML = '<div class="mute">照片尚未上傳</div>'; return; }
   $('galStu').innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap">' + fs.map(f =>
-    '<button class="ghost galtab" data-id="' + esc(f.id) + '" onclick="loadGal(this.dataset.id,1)" style="text-align:left"><b>' + esc(f.name) + '</b>' +
+    '<button class="ghost galtab" data-id="' + esc(f.id) + '" onclick="selectTop(this.dataset.id)" style="text-align:left"><b>' + esc(f.name) + '</b>' +
     (f.note ? '<div class="small mute">' + esc(f.note) + '</div>' : '') + '</button>').join('') + '</div>' +
-    '<div class="small mute" style="margin-top:8px">點選照片即可帶入檔號（檔號＝檔名）。想看大圖可<a id="galOpen" target="_blank" rel="noopener" style="color:var(--txt)">在雲端硬碟開啟此資料夾</a>。</div>' +
+    '<div id="galGroups" style="margin-top:10px"></div>' +
+    '<div class="small mute" style="margin-top:8px">點選照片即可帶入檔號（檔號＝檔名）。找不到的話可以切換上方其他資料夾。想看大圖可<a id="galOpen" target="_blank" rel="noopener" style="color:var(--txt)">在雲端硬碟開啟此資料夾</a>。</div>' +
     '<div id="galPager" style="display:flex;gap:10px;align-items:center;margin-top:8px"></div>';
-  loadGal(GAL_CUR || fs[0].id, 1);
+  selectTop(GAL_TOP || fs[0].id);
+}
+function selectTop(fid) {
+  GAL_TOP = fid;
+  document.querySelectorAll('.galtab').forEach(b => b.style.borderColor = b.dataset.id === fid ? 'var(--sel)' : '');
+  const f = (GAL_FOLDERS || []).find(x => x.id === fid) || {};
+  if (!f.groups) { $('galGroups').innerHTML = ''; return loadGal(fid, 1); }
+  $('galGroups').innerHTML = '<div class="small" style="margin-bottom:6px">選擇組別：</div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+    f.groups.map(g => '<button class="ghost galgrp" data-id="' + esc(g.id) + '" onclick="loadGal(this.dataset.id,1)" style="padding:6px 10px;font-size:13px">' + esc(g.name) + '</button>').join('') + '</div>';
+  if (GAL_CUR && f.groups.some(g => g.id === GAL_CUR)) return loadGal(GAL_CUR, 1);
+  if ($('galOpen')) $('galOpen').href = f.url;
+  $('gal').innerHTML = '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">請先點選上方的組別</div>';
+  $('galPager').innerHTML = '';
+}
+function galFolder(fid) {
+  for (const f of (GAL_FOLDERS || [])) { if (f.id === fid) return f; const g = (f.groups || []).find(x => x.id === fid); if (g) return g; }
+  return null;
 }
 function loadGal(fid, page) {
   GAL_CUR = fid;
-  document.querySelectorAll('.galtab').forEach(b => b.style.borderColor = b.dataset.id === fid ? 'var(--sel)' : '');
-  const f = (GAL_FOLDERS || []).find(x => x.id === fid); if (f && $('galOpen')) $('galOpen').href = f.url;
+  document.querySelectorAll('.galgrp').forEach(b => { const on = b.dataset.id === fid; b.style.borderColor = on ? 'var(--sel)' : ''; b.style.color = on ? 'var(--sel)' : ''; });
+  const f = galFolder(fid); if (f && $('galOpen')) $('galOpen').href = f.url;
   $('gal').innerHTML = '<div class="mute" style="aspect-ratio:auto;outline:0;cursor:default">載入中…</div>';
   call('getPhotoPage', fid, page).then(r => {
     $('gal').innerHTML = r.items.length
