@@ -297,7 +297,7 @@ Promise.all([call('getInitData'), TOKEN ? call('whoami', TOKEN) : Promise.resolv
 
 function photoNote() {
   const p = S.d && S.d.photo; if (!p || !p.deadline) return '';
-  return '<div class="warn-note">📷 照片請於 <b>' + esc(p.deadline) + '</b> 前確認挑好（A 區小卡與個人照、加購的個人照／小卡），未選好者小卡可能無法於 1/2 領取。</div>';
+  return '<div class="warn-note">📷 照片請於 <b>' + esc(p.deadline) + '</b> 前確認挑好（個人照電子檔、個人小卡吊飾組），未選好者小卡可能無法於 1/2 領取。</div>';
 }
 function copyTxt(t) { navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('已複製')); }
 
