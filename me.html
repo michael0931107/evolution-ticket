@@ -110,7 +110,7 @@ function render() {
   let h = '<div class="card who"><div>已登入：<b style="color:var(--txt)">' + esc(D.email) + '</b></div><a href="' + esc(LOGIN_URL) + '" target="_top" class="small">切換帳號</a></div>';
   h += '<div class="card small">' +
     (D.deadline ? '📷 照片請於 <b class="warn">' + esc(D.photo && D.photo.deadline || D.deadline) + '</b> 前確認挑好，未選好者小卡可能無法於 1/2 領取。' + (D.closed ? '<b>（已截止，僅能查看）</b>' : '') + '<br>' : '') +
-    '按「挑選照片」會先開啟 <b>2027成發</b>（依組別分類），選自己的組別找照片；找不到再切換到 <b>選出小檔</b>（現場已與攝影師確認的檔案）、<b>未挑小檔A</b>（正式拍攝日所拍）、<b>未挑小檔B</b>（補拍日所拍）。每一張挑一個檔號。<br>' +
+    '按「挑選照片」→ 從下拉選單選自己的<b>組別</b> → 點照片放大確認 → 按「使用這張」帶入檔號。組別裡找不到，可在選單最下方切換到 <b>未挑小檔A</b>（正式拍攝日）、<b>未挑小檔B</b>（補拍日）、<b>選出小檔</b>（現場已與攝影師確認）。每一張挑一個檔號。<br>' +
     'A 區票券贈送的個人照電子檔與個人小卡吊飾組使用<b>同一張照片</b>，只需填一個檔號；加購的個人照每一張填一個檔號。檔號經我們確認後（顯示 🔒）就無法再修改。</div>';
   if (!D.orders.length) {
     h += '<div class="card" style="text-align:center">找不到這個 Google 帳號的訂單。<div class="small mute" style="margin-top:6px">訂單是依購票時填寫的 Email 查詢，請確認登入的帳號與購票 Email 相同。' + (D.contact ? '<br>如有問題請聯絡：' + esc(D.contact) : '') + '</div></div>';
@@ -196,7 +196,7 @@ function renderGalTabs() {
   let opts = '<option value="">— 請選擇組別 —</option>';
   const others = [];
   fs.forEach(f => {
-    if (f.groups) opts += '<optgroup label="' + esc(f.name) + '（依組別）">' + f.groups.map(g => '<option value="' + esc(g.id) + '">' + esc(g.name.trim()) + '</option>').join('') + '</optgroup>';
+    if (f.groups) opts += '<optgroup label="組別">' + f.groups.map(g => '<option value="' + esc(g.id) + '">' + esc(g.name.trim()) + '</option>').join('') + '</optgroup>';
     else others.push(f);
   });
   if (others.length) opts += '<optgroup label="找不到？其他資料夾">' + others.map(f => '<option value="' + esc(f.id) + '">' + esc(f.name) + (f.note ? '（' + esc(f.note) + '）' : '') + '</option>').join('') + '</optgroup>';

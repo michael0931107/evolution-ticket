@@ -624,7 +624,7 @@ function renderGalTabs() {
   let opts = '<option value="">— 請選擇組別 —</option>';
   const others = [];
   fs.forEach(f => {
-    if (f.groups) opts += '<optgroup label="' + esc(f.name) + '（依組別）">' + f.groups.map(g => '<option value="' + esc(g.id) + '">' + esc(g.name.trim()) + '</option>').join('') + '</optgroup>';
+    if (f.groups) opts += '<optgroup label="組別">' + f.groups.map(g => '<option value="' + esc(g.id) + '">' + esc(g.name.trim()) + '</option>').join('') + '</optgroup>';
     else others.push(f);
   });
   if (others.length) opts += '<optgroup label="找不到？其他資料夾">' + others.map(f => '<option value="' + esc(f.id) + '">' + esc(f.name) + (f.note ? '（' + esc(f.note) + '）' : '') + '</option>').join('') + '</optgroup>';
