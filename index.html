@@ -344,6 +344,7 @@ function boot(d, me) {
     '<br>帳號：<b>' + esc(b.account) + '</b><button class="copy" onclick="copyTxt(\'' + esc(b.account) + '\')">複製</button>' +
     '<div style="margin-top:8px">應付金額：<b id="bankAmt"></b><button class="copy" onclick="copyTxt(String(grandTotal()))">複製</button></div>';
   go(1);
+  requestAnimationFrame(() => zoomFit());  // 預設全景
   setInterval(() => { if (S.step === 1) refreshSeats(); }, 30000);
 }
 
