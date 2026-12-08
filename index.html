@@ -73,6 +73,12 @@
   .bank b{font-family:Montserrat;font-size:20px}
   .copy{font-size:12px;margin-left:8px;padding:2px 8px;cursor:pointer}
   .hide{display:none !important}
+  #rules{margin:12px 0;padding:12px 14px;border:1px solid #3A1716;background:rgba(179,32,28,.06);line-height:1.65}
+  #rules .rh{color:var(--txt);font-weight:700;margin-bottom:6px}
+  #rules .rl{display:flex;gap:10px;padding:6px 0;border-top:1px dashed #3A1716}
+  #rules .rl:first-of-type{border-top:0}
+  #rules .rn{font-family:Montserrat,sans-serif;font-weight:700;color:var(--red,#B3201C);min-width:1.6em}
+  #rules b{color:var(--txt)}
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}
   .modal .box{background:var(--panel);max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:18px}
   .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:10px}
@@ -346,7 +352,13 @@ function boot(d, me) {
   $('myBtn').href = 'me.html?t=' + encodeURIComponent(TOKEN);
   $('bEmail').value = S.email;
   ['A', 'B', 'C'].forEach(z => $('p' + z).textContent = money(d.prices[z]));
-  $('rules').innerHTML = '・每場每筆最多 ' + d.maxPerShow + ' 張，座位須同一排連號（可跨走道），且不可留下單一空位<br>・單場購買 2 張以上：最貴一張原價，其餘 ' + Math.round(d.discount * 100) / 10 + ' 折<br>・購買 <b>A 區</b>票：贈送的個人照電子檔（精修）與個人小卡吊飾組為<b>同一張照片</b>（只需挑選一個檔號）<br>・挑選照片時看到的是<b>小檔</b>（挑選用），精修照片會提供<b>完整電子檔</b><br>・照片資料夾「<b>0-3</b>」為拍攝日所挑選之照片，已經精修完成，提供大家參考，也可選擇該照片<br>・按「下一步」後座位保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘會詢問是否繼續保留，未回應將自動釋放<br>・回到選位頁或重新整理頁面，已保留的座位會立即釋放';
+  const rule = (n, t, b) => '<div class="rl"><div class="rn">' + n + '</div><div><b>' + t + '</b><div>' + b + '</div></div></div>';
+  $('rules').innerHTML = '<div class="rh">【購票及選位須知】</div>' +
+    rule('01', '購票優惠', '同場次購買 2 張以上，最貴的一張原價，其餘皆享 ' + Math.round(d.discount * 100) / 10 + ' 折。') +
+    rule('02', '選位規則', '每場每筆訂單最多購買 ' + d.maxPerShow + ' 張，座位須同排連號（可跨走道），且不可留下單一空位。') +
+    rule('03', 'A區贈品', '贈送個人精修電子照片＋個人小卡吊飾組，兩項贈品使用同一張照片，只需挑選一次。') +
+    rule('04', '照片挑選', '網頁照片為預覽小圖，最終將提供完整精修電子檔。<br>「0-3」資料夾為已完成精修的照片，也可直接選用。') +
+    rule('05', '座位保留', '點選「下一步」後，座位將保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘可選擇延長。<br>若未回應、返回選位頁或重新整理網頁，座位將自動釋出。');
   $('zoneInfo').innerHTML = ['A', 'B', 'C'].filter(z => d.zoneInfo[z]).map(z => '<b>' + z + ' 區</b>：' + esc(d.zoneInfo[z])).join('<br>') + photoNote();
   const b = d.bank;
   $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
