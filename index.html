@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{--ink:#0B0505;--panel:#170909;--line:#3A1716;--red:#B3201C;--txt:#F4EEE8;--mute:#C9AEAB;
-    --A:#E8392F;--B:#8C1C1E;--C:#4E2426;--VIP:#F4EEE8;--sel:#FFD166;--seat:23px}
+    --A:#E8392F;--B:#8C1C1E;--C:#4E2426;--VIP:#F4EEE8;--sel:#FFD166;--seat:23px;--gap:min(3px,calc(var(--seat)*.13))}
   *{box-sizing:border-box}
   body{margin:0;background:var(--ink);color:var(--txt);font-family:'Noto Sans TC',sans-serif;font-size:15px;line-height:1.6}
   .wrap{max-width:1180px;margin:0 auto;padding:0 16px 140px}
@@ -32,21 +32,22 @@
   .tab em{float:right;font-style:normal;background:var(--sel);color:#1A0808;border-radius:999px;padding:0 9px;font-weight:700;font-size:13px}
   .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-bottom:10px}
   .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
-  .mapbox{overflow:auto;border:1px solid var(--line);background:#0e0707;padding:14px 10px;-webkit-overflow-scrolling:touch}
+  .mapbox{overflow:auto;border:1px solid var(--line);background:#0e0707;padding:14px 6px;-webkit-overflow-scrolling:touch}
   .map{width:max-content;margin:0 auto}
   .stage{background:#1E0B0B;border-top:3px solid var(--red);text-align:center;letter-spacing:14px;font-weight:700;padding:8px;margin-bottom:12px}
   .floor{font-weight:900;font-size:16px;margin:14px 0 6px}
-  .row{display:flex;align-items:center;gap:3px;margin-bottom:3px}
-  .lab{width:26px;text-align:center;font-family:Montserrat,sans-serif;font-size:11px;font-weight:700;color:var(--mute)}
-  .blk{display:flex;gap:3px}.aisle{width:calc(var(--seat)*.7)}
-  .seat{width:var(--seat);height:calc(var(--seat)*1.05);border:0;border-radius:4px;font:700 10px Montserrat,sans-serif;padding:0;cursor:pointer;color:#1A0808}
+  .row{display:flex;align-items:center;gap:var(--gap);margin-bottom:var(--gap)}
+  .lab{width:max(14px,calc(var(--seat)*1.1));text-align:center;font-family:Montserrat,sans-serif;font-size:min(11px,calc(var(--seat)*.5));font-weight:700;color:var(--mute)}
+  .blk{display:flex;gap:var(--gap)}.aisle{width:calc(var(--seat)*.7)}
+  .seat{width:var(--seat);height:calc(var(--seat)*1.05);border:0;border-radius:calc(var(--seat)*.18);font:700 min(10px,calc(var(--seat)*.45)) Montserrat,sans-serif;padding:0;cursor:pointer;color:#1A0808}
   .seat.zA{background:var(--A)}.seat.zB{background:var(--B);color:#F4EEE8}.seat.zC{background:var(--C);color:#E8D9D6}
   .seat.vip{background:#3a3030;color:#777;cursor:not-allowed}
   .seat.taken{background:#262020 !important;color:#555 !important;cursor:not-allowed}
   .seat.sel{background:var(--sel) !important;color:#1A0808 !important;outline:2px solid #fff}
-  .pa{margin:8px auto;width:calc(var(--seat)*14 + 39px);border:1px dashed #5A2A28;color:var(--mute);text-align:center;padding:10px;font-size:12px;letter-spacing:3px}
+  .pa{margin:8px auto;width:calc(var(--seat)*14 + var(--gap)*13);border:1px dashed #5A2A28;color:var(--mute);text-align:center;padding:10px;font-size:12px;letter-spacing:3px}
   .zoom{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:8px 0;color:var(--mute);font-size:13px}
   .zoom button{width:34px;height:30px}
+  .zoom .zfit{width:auto;padding:0 12px}
   button.btn,a.btn{background:var(--red);color:#fff;border:0;padding:12px 22px;font:700 16px 'Noto Sans TC',sans-serif;cursor:pointer}
   button.btn:disabled{opacity:.4;cursor:not-allowed}
   button.ghost{background:transparent;color:var(--txt);border:1px solid var(--line);padding:10px 16px;font:inherit;cursor:pointer}
@@ -135,7 +136,7 @@
         <span><i style="background:#3a3030"></i>VIP（不開放）</span>
       </div>
       <div class="small mute" id="rules"></div>
-      <div class="zoom">縮放 <button onclick="zoom(-2)">－</button><button onclick="zoom(2)">＋</button></div>
+      <div class="zoom">縮放 <button onclick="zoom(-2)">－</button><button onclick="zoom(2)">＋</button><button class="zfit" onclick="zoomFit()">全景</button></div>
       <div class="mapbox"><div class="map" id="map"></div></div>
     </div>
     <div class="card">
@@ -239,7 +240,18 @@ function call(fn, ...args) {
     .then(r => { if (!r.ok) throw new Error('伺服器錯誤 ' + r.status); return r.json(); })
     .then(j => { if (!j.ok) throw new Error(j.error || '伺服器錯誤'); return j.data; });
 }
-function zoom(d) { seatPx = Math.max(16, Math.min(40, seatPx + d)); document.documentElement.style.setProperty('--seat', seatPx + 'px'); }
+function setSeat(px) { seatPx = Math.max(4, Math.min(40, px)); document.documentElement.style.setProperty('--seat', seatPx + 'px'); }
+function zoom(d) { setSeat(seatPx + d); }
+/** 全景：把整張座位圖縮到剛好放進畫面寬度 */
+function zoomFit() {
+  const box = document.querySelector('.mapbox'), map = $('map'); if (!box || !map) return;
+  for (let i = 0; i < 3; i++) {
+    const avail = box.clientWidth - 22, w = map.scrollWidth;
+    if (!w) return;
+    setSeat(Math.floor(seatPx * avail / w * 10) / 10);
+  }
+  box.scrollLeft = 0;
+}
 
 /* ---------- 規則（與後端相同） ---------- */
 function rowSeats(label) { const r = S.d.layout.find(x => x.label === label); return r ? [].concat(...r.blocks) : []; }
@@ -296,8 +308,25 @@ function showGate(msg) {
   $('gate').classList.remove('hide');
   if (msg) toast(msg);
 }
-busy(true);
+// 先用上次的資料立即顯示，同時在背景抓最新資料（座位狀態會再更新）
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+let BOOTED = false;
+const CACHED = lsGet('evoInit'), CACHED_ME = lsGet('evoWho');
+const cacheOk = CACHED && CACHED.t > Date.now() - 6 * 3600e3 && CACHED_ME && CACHED_ME.tok === TOKEN && TOKEN;
+if (cacheOk) setTimeout(() => { if (!BOOTED) boot(CACHED.d, { email: CACHED_ME.email }); }, 0); else busy(true);
 Promise.all([call('getInitData'), TOKEN ? call('whoami', TOKEN) : Promise.resolve({ email: '' })]).then(([d, me]) => {
+  lsSet('evoInit', { t: Date.now(), d: d });
+  if (me.email) lsSet('evoWho', { tok: TOKEN, email: me.email });
+  if (!BOOTED) return boot(d, me);
+  // 已用快取顯示：只更新資料與座位
+  if ((me.email || '') !== S.email) { try { localStorage.removeItem('evoWho'); } catch (e) { } location.reload(); return; }
+  S.d = Object.assign(S.d, d);
+  SHOWS.forEach(sh => S.una[sh] = new Set(d.unavailable[sh]));
+  if (S.step === 1) go(1);
+}).catch(e => { busy(false); if (!BOOTED) toast('載入失敗：' + e.message); });
+function boot(d, me) {
+  BOOTED = true;
   busy(false); S.d = d; S.email = me.email || '';
   SHOWS.forEach(sh => S.una[sh] = new Set(d.unavailable[sh]));
   $('meta').textContent = d.date + '｜' + d.venue;
@@ -316,7 +345,7 @@ Promise.all([call('getInitData'), TOKEN ? call('whoami', TOKEN) : Promise.resolv
     '<div style="margin-top:8px">應付金額：<b id="bankAmt"></b><button class="copy" onclick="copyTxt(String(grandTotal()))">複製</button></div>';
   go(1);
   setInterval(() => { if (S.step === 1) refreshSeats(); }, 30000);
-}).catch(e => { busy(false); toast('載入失敗：' + e.message); });
+}
 
 function photoNote() {
   const p = S.d && S.d.photo; if (!p || !p.deadline) return '';
@@ -377,7 +406,7 @@ function renderStep1() {
     const widths = r.floor === 1 ? [12, 14, 12] : [12, 11, 10];
     h += '<div class="row"><div class="lab">' + r.label + '</div>';
     r.blocks.forEach((b, bi) => {
-      h += '<div class="blk" style="width:calc(var(--seat)*' + widths[bi] + ' + ' + (widths[bi] - 1) * 3 + 'px)">';
+      h += '<div class="blk" style="width:calc(var(--seat)*' + widths[bi] + ' + var(--gap)*' + (widths[bi] - 1) + ')">';
       b.forEach(s => {
         let cls = 'seat z' + s.zone, dis = '';
         if (s.zone === 'VIP') { cls = 'seat vip'; dis = ' disabled'; }
