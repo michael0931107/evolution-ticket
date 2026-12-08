@@ -210,7 +210,7 @@
 <div class="loading hide" id="loading">處理中…</div>
 <div class="modal hide" id="modal" onclick="if(event.target===this)this.classList.add('hide')"><div class="box">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="mTitle">選擇照片檔號</h2><button class="ghost" onclick="$('modal').classList.add('hide')">關閉</button></div>
-  <div class="small mute">選組別後點照片放大確認，再按「使用這張」帶入檔號。</div>
+  <div class="small mute">選組別後點照片放大確認，再按「使用這張」帶入檔號。※ 這裡看到的是<b>小檔</b>（挑選用），精修照片會提供<b>完整電子檔</b>。</div>
   <div id="galStu" style="margin:10px 0"></div>
   <div class="gal" id="gal"></div>
 </div><div class="galpv hide" id="galPv"></div></div>
@@ -308,7 +308,7 @@ Promise.all([call('getInitData'), TOKEN ? call('whoami', TOKEN) : Promise.resolv
   $('myBtn').href = 'me.html?t=' + encodeURIComponent(TOKEN);
   $('bEmail').value = S.email;
   ['A', 'B', 'C'].forEach(z => $('p' + z).textContent = money(d.prices[z]));
-  $('rules').innerHTML = '・每場每筆最多 ' + d.maxPerShow + ' 張，座位須同一排連號（可跨走道），且不可留下單一空位<br>・單場購買 2 張以上：最貴一張原價，其餘 ' + Math.round(d.discount * 100) / 10 + ' 折<br>・購買 <b>A 區</b>票：贈送的個人照電子檔（精修）與個人小卡吊飾組為<b>同一張照片</b>（只需挑選一個檔號）<br>・按「下一步」後座位保留 ' + d.holdMinutes + ' 分鐘，請於時間內完成匯款與送出';
+  $('rules').innerHTML = '・每場每筆最多 ' + d.maxPerShow + ' 張，座位須同一排連號（可跨走道），且不可留下單一空位<br>・單場購買 2 張以上：最貴一張原價，其餘 ' + Math.round(d.discount * 100) / 10 + ' 折<br>・購買 <b>A 區</b>票：贈送的個人照電子檔（精修）與個人小卡吊飾組為<b>同一張照片</b>（只需挑選一個檔號）<br>・挑選照片時看到的是<b>小檔</b>（挑選用），精修照片會提供<b>完整電子檔</b><br>・按「下一步」後座位保留 ' + d.holdMinutes + ' 分鐘，請於時間內完成匯款與送出';
   $('zoneInfo').innerHTML = ['A', 'B', 'C'].filter(z => d.zoneInfo[z]).map(z => '<b>' + z + ' 區</b>：' + esc(d.zoneInfo[z])).join('<br>') + photoNote();
   const b = d.bank;
   $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
