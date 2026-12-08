@@ -301,7 +301,7 @@ Promise.all([call('getInitData'), TOKEN ? call('whoami', TOKEN) : Promise.resolv
   $('myBtn').href = 'me.html?t=' + encodeURIComponent(TOKEN);
   $('bEmail').value = S.email;
   ['A', 'B', 'C'].forEach(z => $('p' + z).textContent = money(d.prices[z]));
-  $('rules').innerHTML = '・每場每筆最多 ' + d.maxPerShow + ' 張，座位須同一排連號（可跨走道），且不可留下單一空位<br>・單場購買 2 張以上：最貴一張原價，其餘 ' + Math.round(d.discount * 100) / 10 + ' 折<br>・按「下一步」後座位保留 ' + d.holdMinutes + ' 分鐘，請於時間內完成匯款與送出';
+  $('rules').innerHTML = '・每場每筆最多 ' + d.maxPerShow + ' 張，座位須同一排連號（可跨走道），且不可留下單一空位<br>・單場購買 2 張以上：最貴一張原價，其餘 ' + Math.round(d.discount * 100) / 10 + ' 折<br>・購買 <b>A 區</b>票：贈送的個人照電子檔（精修）與個人小卡吊飾組為<b>同一張照片</b>（只需挑選一個檔號）<br>・按「下一步」後座位保留 ' + d.holdMinutes + ' 分鐘，請於時間內完成匯款與送出';
   $('zoneInfo').innerHTML = ['A', 'B', 'C'].filter(z => d.zoneInfo[z]).map(z => '<b>' + z + ' 區</b>：' + esc(d.zoneInfo[z])).join('<br>') + photoNote();
   const b = d.bank;
   $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
