@@ -178,7 +178,10 @@ function galFilesP(fid) {
 }
 /** 頁面載入後先在背景抓資料夾清單和上次看的組別，打開時就不用等 */
 function galPrefetch() {
-  galFoldersP().then(() => { const last = galStore('evoGal'); if (last && galFolder(last)) galFilesP(last).catch(() => { }); }).catch(() => { });
+  galFoldersP().then(() => {
+    const last = galStore('evoGal'); if (last && galFolder(last)) galFilesP(last).catch(() => { });
+    call('getPhotoIndex').then(idx => { Object.keys(idx || {}).forEach(id => { if (!GAL_FILES[id]) GAL_FILES[id] = idx[id]; }); }).catch(() => { });
+  }).catch(() => { });
 }
 setTimeout(galPrefetch, 800);
 
