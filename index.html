@@ -112,7 +112,7 @@
     <nav class="topnav"><a class="mybtn" href="lineup.html">舞序</a><a class="mybtn" id="myBtn" href="https://script.google.com/macros/s/AKfycbxyt-SboO8CMlUBwu27fc-SdDm78mV-egfaI0M97vltUtKx6nnEsLhFYSQNhDWqynuX/exec" target="_top">我的訂單</a></nav>
   </header>
 
-  <div class="steps"><div id="st1" class="on">1 選位</div><div id="st2">2 加購</div><div id="st3">3 結帳</div></div>
+  <div class="steps"><div id="st1" class="on">1 選位</div><div id="st2">2 選照・加購</div><div id="st3">3 結帳</div></div>
   <div id="closed" class="card hide" style="text-align:center"><h2>目前尚未開放購票</h2><div class="mute">請留意官方公告</div></div>
   <div id="gate" class="card hide" style="text-align:center;padding:36px 18px">
     <h2>購票前請先用 Google 帳號登入</h2>
@@ -150,6 +150,11 @@
 
   <!-- STEP 2 -->
   <section id="step2" class="hide">
+    <div class="card hide" id="giftCard">
+      <h2>贈品照片（A／B 區）</h2>
+      <div class="small mute" style="margin-bottom:10px">A／B 區票券贈送的個人照電子檔（精修）請在這裡挑選照片；A 區的個人小卡吊飾組與電子檔使用<b>同一張照片</b>。也可以先略過，購票後到「我的訂單」補選。</div>
+      <div id="giftList" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
     <div class="card">
       <h2>加購商品</h2>
       <div class="small mute" style="margin-bottom:12px">商品不適用多張折扣。可不加購，直接進入結帳。</div>
@@ -344,7 +349,7 @@ function renderBar() {
   const btn = $('barBtn');
   const selErr = S.step === 1 ? SHOWS.map(sh => { const e = validateRun(S.sel[sh], sh); return e ? sh + '：' + e : ''; }).filter(Boolean)[0] || '' : '';
   $('barErr').textContent = selErr;
-  if (S.step === 1) { btn.textContent = '下一步：加購商品'; btn.disabled = !t.length || !!selErr; btn.onclick = toStep2; }
+  if (S.step === 1) { btn.textContent = t.some(x => x.zone === 'A' || x.zone === 'B') ? '下一步：挑選贈品照片' : '下一步：加購商品'; btn.disabled = !t.length || !!selErr; btn.onclick = toStep2; }
   if (S.step === 2) { btn.textContent = '下一步：結帳'; btn.disabled = !t.length && !S.cart.length; btn.onclick = () => go(3); }
   if (S.step === 3) { btn.textContent = '確認送出訂單'; btn.onclick = submit; btn.disabled = false; }
 }
@@ -424,7 +429,7 @@ function renderTickets() {
     const gift = (S.d.zoneInfo || {})[x.zone];
     h += '<tr><td>' + x.show + '</td><td>' + x.key + '</td><td>' + x.zone + '</td><td>' +
       '<span class="small' + (gift ? '' : ' mute') + '">' + (gift ? esc(gift) : '—') + '</span>' +
-      (x.zone === 'A' || x.zone === 'B' ? '<div class="small mute">照片檔號：購票後登入「我的訂單」填寫</div>' : '') +
+      (x.zone === 'A' || x.zone === 'B' ? '<div class="small mute">下一步可挑選贈品照片</div>' : '') +
       '</td><td class="r">' + (x.price !== x.base ? '<s class="mute small">' + money(x.base) + '</s> ' : '') + money(x.price) + '</td></tr>';
   });
   h += '</table>';
@@ -456,7 +461,19 @@ setInterval(() => {
 }, 1000);
 
 /* ---------- STEP 2 加購 ---------- */
+function renderGift() {
+  S.tcodes = S.tcodes || {};
+  const t = priced().filter(x => x.zone === 'A' || x.zone === 'B');
+  $('giftCard').classList.toggle('hide', !t.length);
+  $('giftList').innerHTML = t.map((x, k) => {
+    const key = x.show + '|' + x.key; const id = 'tc_' + k;
+    return '<div><div class="small"><b>' + esc(x.show) + '｜' + esc(x.key) + '（' + x.zone + ' 區）</b>　' + (x.zone === 'A' ? '個人照電子檔＋小卡吊飾組（同一張）' : '個人照電子檔') + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:4px"><input type="text" id="' + id + '" data-need="1" data-tk="' + esc(key) + '" value="' + esc(S.tcodes[key] || '') + '" placeholder="點「挑選」帶入檔號" style="flex:1;min-width:0" oninput="S.tcodes[this.dataset.tk]=this.value.trim()">' +
+      '<button type="button" class="ghost" style="white-space:nowrap;padding:8px 12px" onclick="openGallery(\'' + id + '\')">挑選</button></div></div>';
+  }).join('');
+}
 function renderStep2() {
+  renderGift();
   const d = S.d;
   const gname = p => String(p.name).indexOf('｜') >= 0 ? String(p.name).split('｜')[0] : '';
   const groups = {}; d.products.forEach((p, i) => { const g = gname(p); if (g) (groups[g] = groups[g] || []).push(i); });
@@ -686,7 +703,7 @@ function pickCode(code) {
 function renderStep3() {
   const t = priced();
   let h = '<table><tr><th>項目</th><th>學員／照片檔號</th><th class="r">金額</th></tr>';
-  t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + ((S.d.zoneInfo || {})[x.zone] ? '贈品：' + esc(S.d.zoneInfo[x.zone]) : '') + '</td><td class="r">' + money(x.price) + '</td></tr>');
+  t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + ((S.d.zoneInfo || {})[x.zone] ? '贈品：' + esc(S.d.zoneInfo[x.zone]) : '') + ((x.zone === 'A' || x.zone === 'B') ? '<br>照片檔號：' + ((S.tcodes || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tcodes[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') : '') + '</td><td class="r">' + money(x.price) + '</td></tr>');
   S.cart.forEach(c => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + ' x' + c.qty + '</td><td>' + esc(c.student ? stuName(c.student) : '') + codesText(c) + '</td><td class="r">' + money(lineAmt(c, c.qty)) + '</td></tr>');
   h += '<tr><td colspan="2"><b>應付總額</b></td><td class="r total">' + money(grandTotal()) + '</td></tr></table>';
   $('summary').innerHTML = h;
@@ -698,7 +715,7 @@ function submit() {
   if (!/^[0-9+\-\s()]{8,20}$/.test(buyer.phone)) return toast('請填寫正確的電話');
   if (!/^\d{5}$/.test(buyer.last5)) return toast('匯款帳號末五碼須為 5 位數字');
   if (!$('bConfirm').checked) return toast('請勾選「我已完成轉帳」');
-  const tickets = priced().map(x => ({ show: x.show, key: x.key }));
+  const tickets = priced().map(x => ({ show: x.show, key: x.key, code: (S.tcodes || {})[x.show + '|' + x.key] || '' }));
   const items = S.cart.map(c => ({ pid: c.pid, qty: c.qty, student: c.student, show: c.show, codes: c.codes || [] }));
   busy(true);
   call('submitOrder', { token: TOKEN, holdId: S.holdId, tickets: tickets, items: items, buyer: buyer }).then(r => {
