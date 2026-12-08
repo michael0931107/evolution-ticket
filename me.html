@@ -70,7 +70,7 @@
 <div class="loading hide" id="loading">處理中…</div>
 <div class="modal hide" id="modal" onclick="if(event.target===this)this.classList.add('hide')"><div class="box">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">選擇照片檔號</h2><button class="ghost" onclick="$('modal').classList.add('hide')">關閉</button></div>
-  <div class="small mute">選組別後點照片放大確認，再按「使用這張」帶入檔號。※ 這裡看到的是<b>小檔</b>（挑選用），精修照片會提供<b>完整電子檔</b>。</div>
+  <div class="small mute">選組別後點照片放大確認，再按「使用這張」帶入檔號。※ 這裡看到的是<b>小檔</b>（挑選用），精修照片會提供<b>完整電子檔</b>。<br>★ 選單最後的「<b>0-3</b>」為拍攝日所挑選之照片，已經精修完成，提供大家參考，也可選擇該照片。</div>
   <div id="galStu" style="margin:10px 0"></div>
   <div class="gal" id="gal"></div>
 </div><div class="galpv hide" id="galPv"></div></div>
@@ -209,7 +209,7 @@ function renderGalTabs() {
     if (f.groups) opts += '<optgroup label="組別">' + f.groups.map(g => '<option value="' + esc(g.id) + '">' + esc(g.name.trim()) + '</option>').join('') + '</optgroup>';
     else others.push(f);
   });
-  if (others.length) opts += '<optgroup label="找不到？其他資料夾">' + others.map(f => '<option value="' + esc(f.id) + '">' + esc(f.name) + (f.note ? '（' + esc(f.note) + '）' : '') + '</option>').join('') + '</optgroup>';
+  if (others.length) opts += '<optgroup label="找不到？其他資料夾">' + others.map(f => '<option value="' + esc(f.id) + '">' + esc(f.name) + (/^0\s*-\s*3/.test(f.name) ? '｜已精修，可參考／選擇' : (f.note ? '（' + esc(f.note) + '）' : '')) + '</option>').join('') + '</optgroup>';
   $('galStu').innerHTML =
     '<select id="galSel" onchange="loadGal(this.value)" style="width:100%;font-size:16px;padding:12px">' + opts + '</select>' +
     '<div class="small mute" style="margin-top:8px">① 選組別　② 點照片放大確認　③ 按「使用這張」自動帶入檔號</div>' +
@@ -229,7 +229,8 @@ function loadGal(fid) {
   galFilesP(fid).then(items => {
     if (GAL_CUR !== fid) return;
     GAL_ITEMS = items;
-    $('galCount').textContent = items.length ? '共 ' + items.length + ' 張，點照片可放大確認' : '';
+    const f = galFolder(fid) || {};
+    $('galCount').innerHTML = (/^0\s*-\s*3/.test(f.name || '') ? '<div style="color:#FFD166;margin-bottom:4px">★ 0-3 為拍攝日所挑選之照片，已經精修完成，提供大家參考，也可選擇該照片。</div>' : '') + (items.length ? '共 ' + items.length + ' 張，點照片可放大確認' : '');
     $('gal').innerHTML = items.length
       ? items.map((x, k) => '<div onclick="galOpenPv(' + k + ')"><img loading="lazy" decoding="async" alt="" src="' + thumbUrl(x[0]) + '"><span>' + esc(x[1]) + '</span></div>').join('')
       : '<div class="mute" style="grid-column:1/-1">這個資料夾目前沒有照片</div>';
