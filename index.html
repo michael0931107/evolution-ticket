@@ -312,6 +312,7 @@ function showGate(msg) {
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 let BOOTED = false;
+try { const hh = JSON.parse(sessionStorage.getItem('evoHold') || 'null'); if (hh && hh.exp > Date.now()) { S.holdId = hh.id; S.exp = hh.exp; } } catch (e) { }
 const CACHED = lsGet('evoInit'), CACHED_ME = lsGet('evoWho');
 const cacheOk = CACHED && CACHED.t > Date.now() - 6 * 3600e3 && CACHED_ME && CACHED_ME.tok === TOKEN && TOKEN;
 if (cacheOk) setTimeout(() => { if (!BOOTED) boot(CACHED.d, { email: CACHED_ME.email }); }, 0); else busy(true);
@@ -322,8 +323,10 @@ Promise.all([call('getInitData'), TOKEN ? call('whoami', TOKEN) : Promise.resolv
   // 已用快取顯示：只更新資料與座位
   if ((me.email || '') !== S.email) { try { localStorage.removeItem('evoWho'); } catch (e) { } location.reload(); return; }
   S.d = Object.assign(S.d, d);
+  if (S.holdId) { refreshSeats(); return; }
   SHOWS.forEach(sh => S.una[sh] = new Set(d.unavailable[sh]));
-  if (S.step === 1) go(1);
+  dropLost();
+  if (S.step === 1) renderStep1();
 }).catch(e => { busy(false); if (!BOOTED) toast('載入失敗：' + e.message); });
 function boot(d, me) {
   BOOTED = true;
@@ -345,6 +348,7 @@ function boot(d, me) {
     '<div style="margin-top:8px">應付金額：<b id="bankAmt"></b><button class="copy" onclick="copyTxt(String(grandTotal()))">複製</button></div>';
   go(1);
   requestAnimationFrame(() => zoomFit());  // 預設全景
+  if (S.holdId) refreshSeats();  // 重新整理前自己保留的座位仍可選
   setInterval(() => { if (S.step === 1) refreshSeats(); }, 30000);
 }
 
@@ -354,13 +358,21 @@ function photoNote() {
 }
 function copyTxt(t) { navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('已複製')); }
 
+/** 已選的座位若已被別人保留/售出，自動取消並提示 */
+function dropLost() {
+  const msgs = [];
+  SHOWS.forEach(sh => { const lost = S.sel[sh].filter(k => S.una[sh].has(k)); if (lost.length) { S.sel[sh] = S.sel[sh].filter(k => !S.una[sh].has(k)); msgs.push(sh + ' ' + lost.join('、')); } });
+  if (msgs.length) toast(msgs.join('；') + ' 已被其他人選走，已幫你取消，請重新選擇');
+  return msgs.length > 0;
+}
+function saveHold() { try { if (S.holdId) sessionStorage.setItem('evoHold', JSON.stringify({ id: S.holdId, exp: S.exp })); else sessionStorage.removeItem('evoHold'); } catch (e) { } }
 function refreshSeats() {
   if (S.holding) return Promise.resolve();
   const h = S.holdId;
   return call('getSeatStatus', h).then(u => {
     if (S.holding || S.holdId !== h) return;
     SHOWS.forEach(sh => S.una[sh] = new Set(u[sh]));
-    SHOWS.forEach(sh => { const lost = S.sel[sh].filter(k => S.una[sh].has(k)); if (lost.length) { S.sel[sh] = []; toast(sh + ' 已選的座位被搶先購買，請重新選擇'); } });
+    dropLost();
     if (S.step === 1) renderStep1();
   });
 }
@@ -480,12 +492,15 @@ function toStep2() {
   busy(true); S.holding = true;
   call('holdSeats', { holdId: S.holdId, sel: S.sel }).then(r => {
     busy(false); S.holding = false;
-    if (!r.ok) { toast(r.msg); if (r.unavailable) { SHOWS.forEach(sh => S.una[sh] = new Set(r.unavailable[sh])); renderStep1(); } return; }
-    S.holdId = r.holdId; S.exp = r.expires; go(2);
+    if (!r.ok) {
+      if (r.unavailable) { SHOWS.forEach(sh => S.una[sh] = new Set(r.unavailable[sh])); if (!dropLost()) toast(r.msg); renderStep1(); } else toast(r.msg);
+      return;
+    }
+    S.holdId = r.holdId; S.exp = r.expires; saveHold(); go(2);
   }).catch(e => { busy(false); S.holding = false; toast('錯誤：' + e.message); });
 }
 function skipTickets() {
-  const h = S.holdId; S.sel = { '午場': [], '晚場': [] }; S.holdId = null; S.exp = 0;
+  const h = S.holdId; S.sel = { '午場': [], '晚場': [] }; S.holdId = null; S.exp = 0; saveHold();
   if (h) call('releaseHold', h);
   go(2);
 }
@@ -493,7 +508,7 @@ function skipTickets() {
 setInterval(() => {
   if (!S.exp || S.step === 1 || S.step === 4 || !priced().length) { $('timer').textContent = ''; return; }
   const left = Math.floor((S.exp - Date.now()) / 1000);
-  if (left <= 0) { S.exp = 0; S.holdId = null; toast('座位保留時間已到，請重新選位'); refreshSeats().then(() => go(1)); return; }
+  if (left <= 0) { S.exp = 0; S.holdId = null; saveHold(); toast('座位保留時間已到，請重新選位'); refreshSeats().then(() => go(1)); return; }
   $('timer').textContent = '座位保留剩餘 ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
 }, 1000);
 
@@ -758,8 +773,8 @@ function submit() {
   busy(true);
   call('submitOrder', { token: TOKEN, holdId: S.holdId, tickets: tickets, items: items, buyer: buyer }).then(r => {
     busy(false);
-    if (!r.ok) { if (r.relogin) { try { sessionStorage.removeItem('evoT'); } catch (e) { } return showGate(r.msg); } toast(r.msg); if (r.expired) { S.holdId = null; S.exp = 0; refreshSeats().then(() => go(1)); } return; }
-    S.exp = 0;
+    if (!r.ok) { if (r.relogin) { try { sessionStorage.removeItem('evoT'); } catch (e) { } return showGate(r.msg); } toast(r.msg); if (r.expired) { S.holdId = null; S.exp = 0; saveHold(); refreshSeats().then(() => go(1)); } return; }
+    S.exp = 0; S.holdId = null; saveHold();
     $('doneId').textContent = r.orderId;
     $('doneMsg').innerHTML = '應付金額 ' + money(r.total) + '<br>確認信已寄至 ' + esc(buyer.email) + '。我們核對款項後，會再寄出含 QR Code 的電子票券。<br>個人照／小卡的照片檔號，可到<a style="color:var(--txt)" href="me.html?t=' + encodeURIComponent(TOKEN) + '">「我的訂單」</a>填寫。' + photoNote() + (S.d.contact ? '<br>如有問題請聯絡：' + esc(S.d.contact) : '');
     go(4);
