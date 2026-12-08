@@ -218,6 +218,13 @@
 <script>
 const $ = id => document.getElementById(id);
 const LOGIN_URL = 'https://script.google.com/macros/s/AKfycbxyt-SboO8CMlUBwu27fc-SdDm78mV-egfaI0M97vltUtKx6nnEsLhFYSQNhDWqynuX/exec';
+function switchAccount(next) {
+  if (!confirm('切換帳號會先登出這個瀏覽器的 Google 帳號，接著請選擇或登入要用來購票的帳號。確定要切換嗎？')) return;
+  try { sessionStorage.removeItem('evoT'); } catch (e) { }
+  const back = LOGIN_URL + (next ? '?next=' + next : '');
+  location.href = 'https://accounts.google.com/Logout?continue=' + encodeURIComponent(back);
+}
+
 const SHOWS = ['午場', '晚場'];
 const S = { d: null, show: '午場', sel: { '午場': [], '晚場': [] }, stu: {}, holdId: null, exp: 0, cart: [], step: 1, una: { '午場': new Set(), '晚場': new Set() } };
 let seatPx = window.innerWidth < 600 ? 22 : 23;
@@ -296,7 +303,7 @@ Promise.all([call('getInitData'), TOKEN ? call('whoami', TOKEN) : Promise.resolv
   $('meta').textContent = d.date + '｜' + d.venue;
   if (!d.open) { $('closed').classList.remove('hide'); return; }
   if (!S.email) { try { sessionStorage.removeItem('evoT'); } catch (e) { } return showGate(); }
-  $('whoBar').innerHTML = '已登入：<b style="color:var(--txt)">' + esc(S.email) + '</b>';
+  $('whoBar').innerHTML = '已登入：<b style="color:var(--txt)">' + esc(S.email) + '</b>　<a href="javascript:void(0)" onclick="switchAccount(\'buy\')" style="color:var(--txt);text-decoration:underline">切換帳號</a>';
   $('whoBar').classList.remove('hide');
   $('myBtn').href = 'me.html?t=' + encodeURIComponent(TOKEN);
   $('bEmail').value = S.email;

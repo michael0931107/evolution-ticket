@@ -78,6 +78,13 @@
 <script>
 const TOKEN = (new URLSearchParams(location.search).get('t') || '').replace(/[^A-Za-z0-9_\-.]/g, '');
 const LOGIN_URL = 'https://script.google.com/macros/s/AKfycbxyt-SboO8CMlUBwu27fc-SdDm78mV-egfaI0M97vltUtKx6nnEsLhFYSQNhDWqynuX/exec';
+function switchAccount(next) {
+  if (!confirm('切換帳號會先登出這個瀏覽器的 Google 帳號，接著請選擇或登入要用來購票的帳號。確定要切換嗎？')) return;
+  try { sessionStorage.removeItem('evoT'); } catch (e) { }
+  const back = LOGIN_URL + (next ? '?next=' + next : '');
+  location.href = 'https://accounts.google.com/Logout?continue=' + encodeURIComponent(back);
+}
+
 const $ = id => document.getElementById(id);
 let D = null;
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3200); }
@@ -107,7 +114,7 @@ function load() {
 function badge(st) { const cls = st === '已付款' ? 'b-paid' : st === '待審核' ? 'b-pend' : 'b-dead'; return '<span class="badge ' + cls + '">' + esc(st) + '</span>'; }
 
 function render() {
-  let h = '<div class="card who"><div>已登入：<b style="color:var(--txt)">' + esc(D.email) + '</b></div><a href="' + esc(LOGIN_URL) + '" target="_top" class="small">切換帳號</a></div>';
+  let h = '<div class="card who"><div>已登入：<b style="color:var(--txt)">' + esc(D.email) + '</b></div><a href="javascript:void(0)" onclick="switchAccount(\'\')" class="small">切換帳號</a></div>';
   h += '<div class="card small">' +
     (D.deadline ? '📷 照片請於 <b class="warn">' + esc(D.photo && D.photo.deadline || D.deadline) + '</b> 前確認挑好，未選好者小卡可能無法於 1/2 領取。' + (D.closed ? '<b>（已截止，僅能查看）</b>' : '') + '<br>' : '') +
     '按「挑選照片」→ 從下拉選單選自己的<b>組別</b> → 點照片放大確認 → 按「使用這張」帶入檔號。組別裡找不到，可在選單最下方切換到 <b>未挑小檔A</b>（正式拍攝日）、<b>未挑小檔B</b>（補拍日）、<b>選出小檔</b>（現場已與攝影師確認）。每一張挑一個檔號。<br>' +
