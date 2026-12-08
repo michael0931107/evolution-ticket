@@ -152,8 +152,8 @@
   <!-- STEP 2 -->
   <section id="step2" class="hide">
     <div class="card hide" id="giftCard">
-      <h2>贈品照片（每張 A／B 區票券各選一張）</h2>
-      <div class="small mute" style="margin-bottom:10px"><b style="color:var(--txt)">A 區</b>：送 個人照電子檔（精修）＋ 個人小卡吊飾組，兩者為<b>同一張照片</b>，選一個檔號即可<br><b style="color:var(--txt)">B 區</b>：送 個人照電子檔（精修）<br><b style="color:var(--txt)">C 區</b>：無贈品照片<br>午場、晚場的票券分開計算，每張 A／B 區票券都要各選一張。也可以先略過，購票後到「我的訂單」補選。</div>
+      <h2>贈品選擇（每張 A／B 區票券各選一次）</h2>
+      <div class="small mute" style="margin-bottom:10px"><b style="color:var(--txt)">A 區</b>：送 A4壓克力團體海報（選一個組別）＋ 個人照電子檔（精修）＋ 個人小卡吊飾組（電子檔與小卡為<b>同一張照片</b>，選一個檔號即可）<br><b style="color:var(--txt)">B 區</b>：送 A4壓克力團體海報（選一個組別）＋ 個人照電子檔（精修）<br><b style="color:var(--txt)">C 區</b>：無贈品<br>午場、晚場的票券分開計算：午場票選午場的組別，晚場票選晚場的組別。也可以先略過，購票後到「我的訂單」補選。</div>
       <div id="giftList" style="display:flex;flex-direction:column;gap:10px"></div>
     </div>
     <div class="card">
@@ -532,16 +532,26 @@ setInterval(() => {
 }, 1000);
 
 /* ---------- STEP 2 加購 ---------- */
+function posterOpts(show, cur) {
+  const list = ((S.d.posters || {})[show]) || [];
+  if (!list.length) return null;
+  return '<option value="">請選擇團體海報組別</option>' + list.map(g => '<option' + (g === cur ? ' selected' : '') + ' value="' + esc(g) + '">' + esc(g) + '</option>').join('');
+}
+function posterSel(show, key, id) {
+  const o = posterOpts(show, S.tposters[key] || '');
+  return '<div style="margin-top:6px">' + (o ? '<select id="' + id + '" style="width:100%" onchange="S.tposters[\'' + esc(key) + '\']=this.value">' + o + '</select>'
+    : '<div class="small mute">團體海報：' + esc(show) + '組別待公佈，公佈後可到「我的訂單」選擇</div>') + '</div>';
+}
 function renderGift() {
-  S.tcodes = S.tcodes || {};
+  S.tcodes = S.tcodes || {}; S.tposters = S.tposters || {};
   const all = priced(); const t = all.filter(x => x.zone === 'A' || x.zone === 'B');
   $('giftCard').classList.toggle('hide', !t.length);
   $('giftList').innerHTML = all.map((x, k) => {
-    if (x.zone !== 'A' && x.zone !== 'B') return '<div class="small mute"><b>' + esc(x.show) + '｜' + esc(x.key) + '（' + x.zone + ' 區）</b>　C 區票券無贈品照片，不需選擇</div>';
+    if (x.zone !== 'A' && x.zone !== 'B') return '<div class="small mute"><b>' + esc(x.show) + '｜' + esc(x.key) + '（' + x.zone + ' 區）</b>　C 區票券無贈品，不需選擇</div>';
     const key = x.show + '|' + x.key; const id = 'tc_' + k;
-    return '<div><div class="small"><b>' + esc(x.show) + '｜' + esc(x.key) + '（' + x.zone + ' 區）</b>　' + (x.zone === 'A' ? '贈：個人照電子檔（精修）＋個人小卡吊飾組（同一張照片）' : '贈：個人照電子檔（精修）') + '</div>' +
-      '<div style="display:flex;gap:6px;margin-top:4px"><input type="text" id="' + id + '" data-need="1" data-tk="' + esc(key) + '" value="' + esc(S.tcodes[key] || '') + '" placeholder="點「挑選」帶入檔號" style="flex:1;min-width:0" oninput="S.tcodes[this.dataset.tk]=this.value.trim()">' +
-      '<button type="button" class="ghost" style="white-space:nowrap;padding:8px 12px" onclick="openGallery(\'' + id + '\')">挑選</button></div></div>';
+    return '<div><div class="small"><b>' + esc(x.show) + '｜' + esc(x.key) + '（' + x.zone + ' 區）</b>　' + (x.zone === 'A' ? '贈：團體海報＋個人照電子檔（精修）＋個人小卡吊飾組' : '贈：團體海報＋個人照電子檔（精修）') + '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:4px"><input type="text" id="' + id + '" data-need="1" data-tk="' + esc(key) + '" value="' + esc(S.tcodes[key] || '') + '" placeholder="點「挑選」帶入照片檔號" style="flex:1;min-width:0" oninput="S.tcodes[this.dataset.tk]=this.value.trim()">' +
+      '<button type="button" class="ghost" style="white-space:nowrap;padding:8px 12px" onclick="openGallery(\'' + id + '\')">挑選</button></div>' + posterSel(x.show, key, 'tp_' + k) + '</div>';
   }).join('');
 }
 function renderStep2() {
@@ -776,7 +786,7 @@ function pickCode(code) {
 function renderStep3() {
   const t = priced();
   let h = '<table><tr><th>項目</th><th>學員／照片檔號</th><th class="r">金額</th></tr>';
-  t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + ((S.d.zoneInfo || {})[x.zone] ? '贈品：' + esc(S.d.zoneInfo[x.zone]) : '') + ((x.zone === 'A' || x.zone === 'B') ? '<br>照片檔號：' + ((S.tcodes || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tcodes[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') : '') + '</td><td class="r">' + money(x.price) + '</td></tr>');
+  t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + ((S.d.zoneInfo || {})[x.zone] ? '贈品：' + esc(S.d.zoneInfo[x.zone]) : '') + ((x.zone === 'A' || x.zone === 'B') ? '<br>團體海報：' + ((S.tposters || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tposters[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') + '<br>照片檔號：' + ((S.tcodes || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tcodes[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') : '') + '</td><td class="r">' + money(x.price) + '</td></tr>');
   S.cart.forEach(c => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + ' x' + c.qty + '</td><td>' + esc(c.student ? stuName(c.student) : '') + codesText(c) + '</td><td class="r">' + money(lineAmt(c, c.qty)) + '</td></tr>');
   h += '<tr><td colspan="2"><b>應付總額</b></td><td class="r total">' + money(grandTotal()) + '</td></tr></table>';
   $('summary').innerHTML = h;
@@ -788,7 +798,7 @@ function submit() {
   if (!/^[0-9+\-\s()]{8,20}$/.test(buyer.phone)) return toast('請填寫正確的電話');
   if (!/^\d{5}$/.test(buyer.last5)) return toast('匯款帳號末五碼須為 5 位數字');
   if (!$('bConfirm').checked) return toast('請勾選「我已完成轉帳」');
-  const tickets = priced().map(x => ({ show: x.show, key: x.key, code: (S.tcodes || {})[x.show + '|' + x.key] || '' }));
+  const tickets = priced().map(x => ({ show: x.show, key: x.key, code: (S.tcodes || {})[x.show + '|' + x.key] || '', poster: (S.tposters || {})[x.show + '|' + x.key] || '' }));
   const items = S.cart.map(c => ({ pid: c.pid, qty: c.qty, student: c.student, show: c.show, codes: c.codes || [] }));
   busy(true);
   call('submitOrder', { token: TOKEN, holdId: S.holdId, tickets: tickets, items: items, buyer: buyer }).then(r => {

@@ -118,7 +118,7 @@ function render() {
   h += '<div class="card small">' +
     (D.deadline ? '📷 照片請於 <b class="warn">' + esc(D.photo && D.photo.deadline || D.deadline) + '</b> 前確認挑好，未選好者小卡可能無法於 1/2 領取。' + (D.closed ? '<b>（已截止，僅能查看）</b>' : '') + '<br>' : '') +
     '按「挑選照片」→ 從下拉選單選自己的<b>組別</b> → 點照片放大確認 → 按「使用這張」帶入檔號。組別裡找不到，可在選單最下方切換到 <b>未挑小檔A</b>（正式拍攝日）、<b>未挑小檔B</b>（補拍日）、<b>選出小檔</b>（現場已與攝影師確認）。每一張挑一個檔號。<br>' +
-    'A 區票券贈送的個人照電子檔與個人小卡吊飾組使用<b>同一張照片</b>，只需填一個檔號；加購的個人照每一張填一個檔號。檔號經我們確認後（顯示 🔒）就無法再修改。</div>';
+    'A 區票券贈送的個人照電子檔與個人小卡吊飾組使用<b>同一張照片</b>，只需填一個檔號；加購的個人照每一張填一個檔號。檔號經我們確認後（顯示 🔒）就無法再修改。<br>A／B 區票券另送 <b>A4壓克力團體海報</b>：在票券下方的選單選組別（午場票選午場組別、晚場票選晚場組別），選了就會自動儲存。</div>';
   if (!D.orders.length) {
     h += '<div class="card" style="text-align:center">找不到這個 Google 帳號的訂單。<div class="small mute" style="margin-top:6px">訂單是依購票時填寫的 Email 查詢，請確認登入的帳號與購票 Email 相同。' + (D.contact ? '<br>如有問題請聯絡：' + esc(D.contact) : '') + '</div></div>';
     $('main').innerHTML = h; return;
@@ -139,6 +139,13 @@ function render() {
             : '<div style="margin-top:4px;font-family:Montserrat,sans-serif">' + (p.codes.length ? esc(p.codes.join('、')) : '—') + '</div>') + '</div>';
         if (p.editable) editable = true;
       }
+      if (it.poster) {
+        const list = ((D.posters || {})[it.show]) || [];
+        ph = '<div class="ph"><div class="small">贈品：A4壓克力團體海報　' + (it.poster.value ? '' : '<span class="warn">尚未選擇</span>') + '</div>' +
+          (it.poster.editable && list.length
+            ? '<select style="width:100%;margin-top:6px" onchange="savePoster(' + it.row + ',this)"><option value="">請選擇團體海報組別</option>' + list.map(g => '<option' + (g === it.poster.value ? ' selected' : '') + ' value="' + esc(g) + '">' + esc(g) + '</option>').join('') + '</select>'
+            : '<div style="margin-top:4px">' + (it.poster.value ? esc(it.poster.value) : (list.length ? '—' : '<span class="small mute">' + esc(it.show) + '組別待公佈</span>')) + '</div>') + '</div>' + ph;
+      }
       rows += '<tr><td>' + label + (it.ticket ? '<div class="small mute">票券編號 ' + esc(it.ticket) + '</div>' : '') + ph + '</td><td class="r">' + money(it.amount) + '</td></tr>';
     });
     h += '<div class="card"><div class="oh"><div><b>' + esc(o.id) + '</b>　' + badge(o.status) + '</div><div class="small mute">' + esc(o.time) + '</div></div>' +
@@ -151,6 +158,14 @@ function render() {
 
 function seatLabel(key) { const p = String(key).split('-'); return p[0].charAt(0) + '樓 ' + p[0].charAt(1) + ' 排 ' + p[1] + ' 號'; }
 
+function savePoster(row, el) {
+  el.disabled = true;
+  call('savePoster', TOKEN, row, el.value).then(r => {
+    el.disabled = false;
+    if (!r.ok) { if (r.expired) return relogin(r.msg); toast(r.msg); return; }
+    toast(el.value ? '團體海報已儲存：' + el.value : '已清除團體海報選擇'); load();
+  }).catch(e => { el.disabled = false; toast('儲存失敗：' + e.message); });
+}
 function save(oi) {
   const inputs = [...document.querySelectorAll('input[id^="c_' + oi + '_"]')];
   const byRow = {}; const order = [];
