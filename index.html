@@ -289,7 +289,7 @@ function switchAccount(next) {
 }
 
 const SHOWS = ['午場', '晚場'];
-const S = { d: null, show: '午場', sel: { '午場': [], '晚場': [] }, stu: {}, holdId: null, exp: 0, cart: [], step: 1, una: { '午場': new Set(), '晚場': new Set() } };
+const S = { d: null, show: '午場', sel: { '午場': [], '晚場': [] }, stu: {}, stuIds: [], stuLabels: [], holdId: null, exp: 0, cart: [], step: 1, una: { '午場': new Set(), '晚場': new Set() } };
 let seatPx = window.innerWidth < 600 ? 22 : 23;
 
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3200); }
@@ -353,7 +353,7 @@ function rowGapErr(row, idx, avail) {
 function priced() {
   const out = [];
   SHOWS.forEach(sh => {
-    const off = S.stuId ? Number(S.d.stuOff || 0) : 0;
+    const off = stuOffNow();
     const t = S.sel[sh].map(k => ({ show: sh, key: k, zone: zoneOf(k), orig: S.d.prices[zoneOf(k)], base: Math.max(0, S.d.prices[zoneOf(k)] - off) })).sort((p, q) => q.base - p.base);
     t.forEach((x, i) => { x.price = (t.length >= 2 && i > 0) ? Math.round(x.base * S.d.discount) : x.base; out.push(x); });
   });
@@ -369,12 +369,14 @@ function lineAmt(p, q) {
 }
 function tierText(p) { return p.tiers.map((v, k) => (k + 1) + ' 張 ' + money(v)).join('／') + '，之後每多 1 張 +' + money(p.extra); }
 function cartTotal() { return S.cart.reduce((s, c) => s + lineAmt(c, c.qty), 0); }
+function stuOffNow() { return (S.stuIds || []).length * Number(S.d.stuOff || 0); }
+function stuText() { return (S.stuLabels || []).join('、'); }
 function renderStu() {
   const box = $('stuBox'); const off = Number(S.d.stuOff || 0);
   if (!off || !priced().length) { box.classList.add('hide'); return; }
   box.classList.remove('hide');
-  if (S.stuId) { box.innerHTML = '<b style="color:#FFD86B">🎓 學員優惠已套用</b>：' + esc(S.stuLabel) + '｜每張票折 ' + money(off) + ' <button class="ghost" style="padding:4px 10px;margin-left:6px" onclick="clearStu()">取消</button>'; return; }
-  box.innerHTML = '<b style="color:#FFD86B">🎓 學員優惠：每張票折 ' + money(off) + '</b><div class="small mute" style="margin:4px 0 8px">輸入參加演出的學員姓名即可套用（每位學員限用一次；先折 ' + money(off) + ' 再計算多張與午晚場合購折扣）</div>' +
+  if ((S.stuIds || []).length) { box.innerHTML = '<b style="color:#FFD86B">🎓 學員優惠已套用（' + S.stuIds.length + ' 組）</b>：' + esc(stuText()) + '<br>每張票折 <b style="color:#FFD86B">' + money(stuOffNow()) + '</b> <button class="ghost" style="padding:4px 10px;margin-left:6px" onclick="clearStu()">取消</button>'; return; }
+  box.innerHTML = '<b style="color:#FFD86B">🎓 學員優惠：每組每張票折 ' + money(off) + '</b><div class="small mute" style="margin:4px 0 8px">輸入演出學員姓名，會自動列出所屬組別。每位學員「每個組別」限用一次；同時參加兩組可兩組都勾，每張票折 ' + money(off * 2) + '。（先折抵，再計算多張與午晚場合購折扣）</div>' +
     '<div style="display:flex;gap:6px"><input type="text" id="stuQ" placeholder="學員姓名，例如：王小明" style="flex:1;min-width:0" onkeydown="if(event.key===\'Enter\')findStu()"><button type="button" onclick="findStu()" style="white-space:nowrap">查詢</button></div><div id="stuRes"></div>';
 }
 function findStu() {
@@ -384,11 +386,16 @@ function findStu() {
     busy(false);
     if (!r.ok) return toast(r.msg);
     $('stuRes').innerHTML = !r.list.length ? '<div class="small" style="margin-top:6px">查無此學員，請確認姓名，或洽教室確認名單</div>'
-      : r.list.map(x => '<div style="margin-top:6px"><button type="button" class="ghost" ' + (x.used ? 'disabled' : '') + ' onclick="pickStu(\'' + esc(x.id) + '\',\'' + esc(x.label) + '\')">' + esc(x.label) + (x.used ? '（已使用過優惠）' : '　選擇') + '</button></div>').join('');
+      : '<div class="small" style="margin:8px 0 4px">請勾選要使用優惠的組別：</div>' + r.list.map(x => '<label style="display:flex;align-items:center;gap:8px;margin:6px 0;' + (x.used ? 'opacity:.45' : 'cursor:pointer') + '"><input type="checkbox" class="stuChk" style="width:18px;height:18px" value="' + esc(x.id) + '" data-label="' + esc(x.label) + '"' + (x.used ? ' disabled' : (r.list.filter(y => !y.used).length === 1 ? ' checked' : '')) + '>' + esc(x.label) + (x.used ? '（已使用過優惠）' : '') + '</label>').join('') +
+        (r.list.some(x => !x.used) ? '<button type="button" style="margin-top:6px" onclick="applyStu()">套用學員優惠</button>' : '');
   }).catch(e => { busy(false); toast('錯誤：' + e.message); });
 }
-function pickStu(id, label) { S.stuId = id; S.stuLabel = label; renderStep1(); toast('已套用學員優惠'); }
-function clearStu() { S.stuId = ''; S.stuLabel = ''; renderStep1(); }
+function applyStu() {
+  const ch = Array.from(document.querySelectorAll('.stuChk')).filter(x => x.checked && !x.disabled);
+  if (!ch.length) return toast('請至少勾選一個組別');
+  S.stuIds = ch.map(x => x.value); S.stuLabels = ch.map(x => x.dataset.label); renderStep1(); toast('已套用學員優惠：每張票折 ' + money(stuOffNow()));
+}
+function clearStu() { S.stuIds = []; S.stuLabels = []; renderStep1(); }
 function grandTotal() { return priced().reduce((s, t) => s + t.price, 0) + cartTotal(); }
 
 /* ---------- 初始化 ---------- */
@@ -447,7 +454,8 @@ function boot(d, me) {
     rule('04', '照片挑選', '網頁照片為預覽小圖，最終將提供完整精修電子檔。<br>「0-3」資料夾為已完成精修的照片，也可直接選用。<br>※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。') +
     rule('05', '座位保留', '點選「下一步」後，座位將保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘可選擇延長。<br>若未回應、返回選位頁或重新整理網頁，座位將自動釋出。') +
     rule('06', '電子票券與領取', '確認收款後，Email 將寄出每張票的入場 QR Code，以及加購商品的領取 QR Code。<br>演出當天憑 QR Code 入場、領取票券贈品與加購商品。') +
-    rule('07', '加購截止', '所有加購商品須於 <b>' + addonDL() + '</b> 前完成訂購，逾期恕無法於 1/2 當天領取。');
+    rule('07', '加購截止', '所有加購商品須於 <b>' + addonDL() + '</b> 前完成訂購，逾期恕無法於 1/2 當天領取。') +
+    (Number(d.stuOff) > 0 ? rule('08', '學員優惠', '演出學員每人每組享乙次購票優惠：單筆訂單每張票均折 ' + money(d.stuOff) + '（先折抵，再計算多張與合購折扣）。輸入姓名後會自動列出組別；同一人參加兩組可兩組都勾選，於同一張訂單合併使用，例：一張訂單 5 張票，每張皆折 ' + money(d.stuOff * 2) + '。') : '');
   $('zoneInfo').innerHTML = '<div class="rh">【各區票價與贈品】</div>' + ['A', 'B', 'C'].map(z => '<div class="zl"><b>' + z + ' 區　' + money(d.prices[z]) + '</b><div>' + (d.zoneInfo[z] ? esc(d.zoneInfo[z]) : '無贈品') + '</div></div>').join('') + photoNote();
   const b = d.bank;
   $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
@@ -903,7 +911,7 @@ function renderStep3() {
   let h = '<table><tr><th>項目</th><th>學員／照片檔號</th><th class="r">金額</th></tr>';
   t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + ((S.d.zoneInfo || {})[x.zone] ? '贈品：' + esc(S.d.zoneInfo[x.zone]) : '') + ((x.zone === 'A' || x.zone === 'B') ? '<br>團體海報：' + ((S.tposters || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tposters[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') + '<br>照片檔號：' + ((S.tcodes || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tcodes[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') : '') + '</td><td class="r">' + money(x.price) + '</td></tr>');
   S.cart.forEach(c => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + ' x' + c.qty + '</td><td>' + esc(c.student ? stuName(c.student) : '') + codesText(c) + '</td><td class="r">' + money(lineAmt(c, c.qty)) + '</td></tr>');
-  if (S.stuId && t.length) h += '<tr><td colspan="3" class="small" style="color:#FFD86B">🎓 學員優惠：' + esc(S.stuLabel) + '，每張票已折 ' + money(S.d.stuOff) + '</td></tr>';
+  if ((S.stuIds || []).length && t.length) h += '<tr><td colspan="3" class="small" style="color:#FFD86B">🎓 學員優惠：' + esc(stuText()) + '，每張票已折 ' + money(stuOffNow()) + '</td></tr>';
   h += '<tr><td colspan="2"><b>應付總額</b></td><td class="r total">' + money(grandTotal()) + '</td></tr></table>';
   $('summary').innerHTML = h;
   $('bankAmt').textContent = money(grandTotal());
@@ -917,7 +925,7 @@ function submit() {
   const tickets = priced().map(x => ({ show: x.show, key: x.key, code: (S.tcodes || {})[x.show + '|' + x.key] || '', poster: (S.tposters || {})[x.show + '|' + x.key] || '' }));
   const items = S.cart.map(c => ({ pid: c.pid, qty: c.qty, student: c.student, show: c.show, codes: c.codes || [] }));
   busy(true);
-  call('submitOrder', { token: TOKEN, holdId: S.holdId, tickets: tickets, items: items, buyer: buyer, student: priced().length ? (S.stuId || '') : '' }).then(r => {
+  call('submitOrder', { token: TOKEN, holdId: S.holdId, tickets: tickets, items: items, buyer: buyer, students: priced().length ? (S.stuIds || []) : [] }).then(r => {
     busy(false);
     if (!r.ok) { if (r.relogin) { try { sessionStorage.removeItem('evoT'); } catch (e) { } return showGate(r.msg); } toast(r.msg); if (r.expired) { S.holdId = null; S.exp = 0; saveHold(); refreshSeats().then(() => go(1)); } return; }
     S.exp = 0; S.holdId = null; saveHold();
