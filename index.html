@@ -376,7 +376,7 @@ function renderStu() {
   if (!off || !priced().length) { box.classList.add('hide'); return; }
   box.classList.remove('hide');
   if ((S.stuIds || []).length) { box.innerHTML = '<b style="color:#FFD86B">🎓 學員優惠已套用（' + S.stuIds.length + ' 組）</b>：' + esc(stuText()) + '<br>每張票折 <b style="color:#FFD86B">' + money(stuOffNow()) + '</b> <button class="ghost" style="padding:4px 10px;margin-left:6px" onclick="clearStu()">取消</button>'; return; }
-  box.innerHTML = '<b style="color:#FFD86B">🎓 學員優惠：每組每張票折 ' + money(off) + '</b><div class="small mute" style="margin:4px 0 8px">輸入演出學員姓名，會自動列出所屬組別。每位學員「每個組別」限用一次；同時參加兩組可兩組都勾，每張票折 ' + money(off * 2) + '。（先折抵，再計算多張與午晚場合購折扣）</div>' +
+  box.innerHTML = '<b style="color:#FFD86B">🎓 學員優惠：每組每張票折 ' + money(off) + '</b><div class="small mute" style="margin:4px 0 8px">輸入演出學員姓名，會自動列出所屬組別（午場成發＋晚場公演都會列出）。每參加一組，每張票就再折 ' + money(off) + '，可全部勾選累加；例：午晚場共演出 4 組，每張票折 ' + money(off * 4) + '。每個組別限用一次。（先折抵，再計算多張與午晚場合購折扣）</div>' +
     '<div style="display:flex;gap:6px"><input type="text" id="stuQ" placeholder="學員姓名，例如：王小明" style="flex:1;min-width:0" onkeydown="if(event.key===\'Enter\')findStu()"><button type="button" onclick="findStu()" style="white-space:nowrap">查詢</button></div><div id="stuRes"></div>';
 }
 function findStu() {
@@ -385,7 +385,7 @@ function findStu() {
   call('findStudent', TOKEN, q).then(r => {
     busy(false);
     if (!r.ok) return toast(r.msg);
-    $('stuRes').innerHTML = !r.list.length ? '<div class="small" style="margin-top:6px">查無此學員，請確認姓名，或洽教室確認名單</div>'
+    $('stuRes').innerHTML = !r.list.length ? '<div class="small" style="margin-top:6px">查無可折抵的組別。請確認姓名是否正確；部分團隊組別不適用學員優惠，如有疑問請洽教室。</div>'
       : '<div class="small" style="margin:8px 0 4px">請勾選要使用優惠的組別：</div>' + r.list.map(x => '<label style="display:flex;align-items:center;gap:8px;margin:6px 0;' + (x.used ? 'opacity:.45' : 'cursor:pointer') + '"><input type="checkbox" class="stuChk" style="width:18px;height:18px" value="' + esc(x.id) + '" data-label="' + esc(x.label) + '"' + (x.used ? ' disabled' : (r.list.filter(y => !y.used).length === 1 ? ' checked' : '')) + '>' + esc(x.label) + (x.used ? '（已使用過優惠）' : '') + '</label>').join('') +
         (r.list.some(x => !x.used) ? '<button type="button" style="margin-top:6px" onclick="applyStu()">套用學員優惠</button>' : '');
   }).catch(e => { busy(false); toast('錯誤：' + e.message); });
@@ -455,7 +455,7 @@ function boot(d, me) {
     rule('05', '座位保留', '點選「下一步」後，座位將保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘可選擇延長。<br>若未回應、返回選位頁或重新整理網頁，座位將自動釋出。') +
     rule('06', '電子票券與領取', '確認收款後，Email 將寄出每張票的入場 QR Code，以及加購商品的領取 QR Code。<br>演出當天憑 QR Code 入場、領取票券贈品與加購商品。') +
     rule('07', '加購截止', '所有加購商品須於 <b>' + addonDL() + '</b> 前完成訂購，逾期恕無法於 1/2 當天領取。') +
-    (Number(d.stuOff) > 0 ? rule('08', '學員優惠', '演出學員每人每組享乙次購票優惠：單筆訂單每張票均折 ' + money(d.stuOff) + '（先折抵，再計算多張與合購折扣）。輸入姓名後會自動列出組別；同一人參加兩組可兩組都勾選，於同一張訂單合併使用，例：一張訂單 5 張票，每張皆折 ' + money(d.stuOff * 2) + '。') : '');
+    (Number(d.stuOff) > 0 ? rule('08', '學員優惠', '名單上的演出學員，每參加一組可折抵一次：單筆訂單每張票均折 ' + money(d.stuOff) + '（先折抵，再計算多張與合購折扣）。輸入姓名後會自動列出午場、晚場所有組別，可全部勾選累加於同一張訂單，例：午晚場共演出 4 組，每張票折 ' + money(d.stuOff * 4) + '。<br><span class="small">※ 以下組別不適用：JM女團、MIXCIN HER、THE MIXCIN、MIXCIN BOSSy、MIXCIN FLIPZY、MIXCIN SHERO、MIXCIN NOVA、MIXCIN WOW、(M1)M.X CORE、(M2)M.X VIBE、(M3)M.X RAGE、彤彤跳繩、饒舌說唱、唱跳女團。</span>') : '');
   $('zoneInfo').innerHTML = '<div class="rh">【各區票價與贈品】</div>' + ['A', 'B', 'C'].map(z => '<div class="zl"><b>' + z + ' 區　' + money(d.prices[z]) + '</b><div>' + (d.zoneInfo[z] ? esc(d.zoneInfo[z]) : '無贈品') + '</div></div>').join('') + photoNote();
   const b = d.bank;
   $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
