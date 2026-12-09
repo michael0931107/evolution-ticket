@@ -159,7 +159,7 @@
   <section id="step2" class="hide">
     <div class="card hide" id="giftCard">
       <h2>贈品選擇（每張 A／B 區票券各選一次）</h2>
-      <div class="small mute" style="margin-bottom:10px"><b style="color:var(--txt)">A 區</b>：送 A4壓克力團體海報（選一個組別）＋ 個人照電子檔（精修）＋ 個人小卡吊飾組（電子檔與小卡為<b>同一張照片</b>，選一個檔號即可）<br><b style="color:var(--txt)">B 區</b>：送 A4壓克力團體海報（選一個組別）＋ 個人照電子檔（精修）<br><b style="color:var(--txt)">C 區</b>：無贈品<br>午場、晚場的票券分開計算：午場票選午場的組別，晚場票選晚場的組別。也可以先略過，購票後到「我的訂單」補選。</div>
+      <div class="small mute" style="margin-bottom:10px"><b style="color:var(--txt)">A 區</b>：送 A4壓克力團體海報（選一個組別）＋ 個人照電子檔（精修）＋ 個人小卡吊飾組（電子檔與小卡為<b>同一張照片</b>，選一個檔號即可）<br><b style="color:var(--txt)">B 區</b>：送 A4壓克力團體海報（選一個組別）＋ 個人照電子檔（精修）<br><b style="color:var(--txt)">C 區</b>：無贈品<br>午場、晚場的票券分開計算：午場票選午場的組別，晚場票選晚場的組別。<b style="color:var(--txt)">團體海報組別為必選</b>；照片檔號可以先略過，購票後到「我的訂單」補選。</div>
       <div id="giftList" style="display:flex;flex-direction:column;gap:10px"></div>
     </div>
     <div class="card">
@@ -417,7 +417,7 @@ function renderBar() {
   const selErr = S.step === 1 ? SHOWS.map(sh => { const e = validateRun(S.sel[sh], sh); return e ? sh + '：' + e : ''; }).filter(Boolean)[0] || '' : '';
   $('barErr').textContent = selErr;
   if (S.step === 1) { btn.textContent = t.some(x => x.zone === 'A' || x.zone === 'B') ? '下一步：挑選贈品照片' : '下一步：加購商品'; btn.disabled = !t.length || !!selErr; btn.onclick = toStep2; }
-  if (S.step === 2) { btn.textContent = '下一步：結帳'; btn.disabled = !t.length && !S.cart.length; btn.onclick = () => go(3); }
+  if (S.step === 2) { btn.textContent = '下一步：結帳'; btn.disabled = !t.length && !S.cart.length; btn.onclick = () => { if (posterMissing()) return; go(3); }; }
   if (S.step === 3) { btn.textContent = '確認送出訂單'; btn.onclick = submit; btn.disabled = false; }
 }
 
@@ -547,12 +547,21 @@ setInterval(() => {
 function posterOpts(show, cur) {
   const list = ((S.d.posters || {})[show]) || [];
   if (!list.length) return null;
-  return '<option value="">請選擇團體海報組別</option>' + list.map(g => '<option' + (g === cur ? ' selected' : '') + ' value="' + esc(g) + '">' + esc(g) + '</option>').join('');
+  return '<option value="">請選擇團體海報組別（必選）</option>' + list.map(g => '<option' + (g === cur ? ' selected' : '') + ' value="' + esc(g) + '">' + esc(g) + '</option>').join('');
 }
 function posterSel(show, key, id) {
   const o = posterOpts(show, S.tposters[key] || '');
-  return '<div style="margin-top:6px">' + (o ? '<select id="' + id + '" style="width:100%" onchange="S.tposters[\'' + esc(key) + '\']=this.value">' + o + '</select>'
+  return '<div style="margin-top:6px">' + (o ? '<select id="' + id + '" style="width:100%" onchange="S.tposters[\'' + esc(key) + '\']=this.value;this.style.borderColor=\'\'">' + o + '</select>'
     : '<div class="small mute">團體海報：' + esc(show) + '組別待公佈，公佈後可到「我的訂單」選擇</div>') + '</div>';
+}
+function posterMissing() {
+  const miss = priced().filter(x => (x.zone === 'A' || x.zone === 'B') && (((S.d.posters || {})[x.show]) || []).length && !(S.tposters || {})[x.show + '|' + x.key]);
+  document.querySelectorAll('#giftList select').forEach(el => el.style.borderColor = el.value ? '' : 'var(--red)');
+  if (!miss.length) return false;
+  toast('請先選擇團體海報組別：' + miss.map(x => x.show + ' ' + x.key).join('、'));
+  const first = [...document.querySelectorAll('#giftList select')].find(e => !e.value);
+  if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); first.focus(); }
+  return true;
 }
 function renderGift() {
   S.tcodes = S.tcodes || {}; S.tposters = S.tposters || {};
