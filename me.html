@@ -132,7 +132,9 @@ function render() {
         const p = it.photo, id = 'c_' + oi + '_' + ii;
         const state = p.confirmed ? '<span class="ok">🔒 已確認</span>' : (p.codes.length ? '' : '<span class="warn">尚未填寫</span>');
         ph = '<div class="ph"><div class="small">' + esc(p.kind) + (p.need > 1 ? '｜共 ' + p.need + ' 張，每張挑一個檔號' : '') + '　' + state + '</div>' +
-          (p.editable
+          (p.editable && it.type === '票券' && it.show === '午場' && Date.now() < new Date('2026-12-14T00:00:00+08:00').getTime()
+            ? '<div class="small" style="margin-top:6px;padding:8px 10px;background:rgba(255,255,255,.06)">午場形象照將於 12/12（六）拍攝，預計 12/14（一）開放選照片，開放後即可在這裡選擇。</div>'
+            : p.editable
             ? Array.from({ length: Math.max(1, p.need) }, (_, k) => '<div class="row" style="margin-top:6px">' + (p.need > 1 ? '<span class="small mute" style="min-width:3.2em;align-self:center">第 ' + (k + 1) + ' 張</span>' : '') +
                 '<input type="text" id="' + id + '_' + k + '" data-row="' + it.row + '" data-need="1" value="' + esc(p.codes[k] || '') + '" placeholder="點「挑選照片」帶入檔號" style="flex:1;min-width:0">' +
                 '<button class="ghost" style="white-space:nowrap" onclick="openGallery(\'' + id + '_' + k + '\')">挑選照片</button></div>').join('')

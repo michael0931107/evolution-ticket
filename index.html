@@ -88,6 +88,9 @@
   .gpick input{flex:1;min-width:0;border:0;background:transparent;padding:12px 0;cursor:pointer;color:var(--txt)}
   .gpick b{white-space:nowrap;color:var(--txt)}
   .gwait{background:rgba(255,255,255,.06);padding:10px 12px;font-size:13px;color:var(--mute)}
+  .bigwarn{border:2px solid var(--red,#B3201C);background:rgba(179,32,28,.18);padding:14px 16px;margin-bottom:14px;font-size:18px;font-weight:700;color:#fff;line-height:1.5}
+  .bigwarn div{font-size:15px;font-weight:400;margin-top:6px}
+  .bigwarn b{color:#FFD86B}
   #rules{margin:12px 0;padding:12px 14px;border:1px solid #3A1716;background:rgba(179,32,28,.06);line-height:1.65}
   #rules .rh{color:var(--txt);font-weight:700;margin-bottom:6px}
   #rules .rl{display:flex;gap:10px;padding:6px 0;border-top:1px dashed #3A1716}
@@ -379,8 +382,9 @@ function boot(d, me) {
   $('myBtn').href = 'me.html?t=' + encodeURIComponent(TOKEN);
   $('bEmail').value = S.email;
   ['A', 'B', 'C'].forEach(z => $('p' + z).textContent = money(d.prices[z]));
+  const midBanner = midLocked() ? '<div class="bigwarn">⚠️ 午場（冬季成果展）照片暫不開放選擇<div>午場形象照將於 <b>12/12（六）</b>拍攝，預計 <b>12/14（一）</b>開放選照片。<br>現在可以先完成購票，開放後請至「我的訂單」補選照片。</div></div>' : '';
   const rule = (n, t, b) => '<div class="rl"><div class="rn">' + n + '</div><div><b>' + t + '</b><div>' + b + '</div></div></div>';
-  $('rules').innerHTML = '<div class="rh">【購票及選位須知】</div>' +
+  $('rules').innerHTML = midBanner + '<div class="rh">【購票及選位須知】</div>' +
     rule('01', '購票優惠', '同場次購買 2 張以上，最貴的一張原價，其餘皆享 ' + Math.round(d.discount * 100) / 10 + ' 折。' + (d.comboDiscount > 0 && d.comboDiscount < 1 ? '<br>同時購買午場與晚場票券，票券金額再享 ' + Math.round(d.comboDiscount * 100) / 10 + ' 折。' : '')) +
     rule('02', '選位規則', '每場每筆訂單最多購買 ' + d.maxPerShow + ' 張，座位須同排連號（可跨走道），且不可留下單一空位。') +
     rule('03', 'A區贈品', '贈送個人精修電子照片＋個人小卡吊飾組，兩項贈品使用同一張照片，只需挑選一次。') +
@@ -591,6 +595,8 @@ function posterMissing() {
   if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); first.focus(); }
   return true;
 }
+const MID_PHOTO_OPEN = new Date('2026-12-14T00:00:00+08:00').getTime();
+function midLocked() { return Date.now() < MID_PHOTO_OPEN; }
 function renderGift() {
   S.tcodes = S.tcodes || {}; S.tposters = S.tposters || {};
   const t = priced().filter(x => x.zone === 'A' || x.zone === 'B');
@@ -599,7 +605,8 @@ function renderGift() {
     const key = x.show + '|' + x.key; const id = 'tc_' + k;
     return '<div class="gitem"><div class="gtitle">' + esc(x.show) + '｜' + x.zone + '區｜' + esc(x.key) + '</div>' +
       '<div class="glabel">① 選擇個人照片' + (x.zone === 'A' ? '（電子檔與小卡使用同一張）' : '') + '</div>' +
-      '<div class="gpick" onclick="openGallery(\'' + id + '\')"><input type="text" id="' + id + '" data-need="1" data-tk="' + esc(key) + '" value="' + esc(S.tcodes[key] || '') + '" placeholder="尚未選擇照片" readonly oninput="S.tcodes[this.dataset.tk]=this.value.trim()"><b>挑選照片</b></div>' +
+      (x.show === '午場' && midLocked() ? '<div class="gwait">午場形象照將於 12/12（六）拍攝，預計 12/14（一）開放選照片，屆時請至「我的訂單」補選。</div>' :
+      '<div class="gpick" onclick="openGallery(\'' + id + '\')"><input type="text" id="' + id + '" data-need="1" data-tk="' + esc(key) + '" value="' + esc(S.tcodes[key] || '') + '" placeholder="尚未選擇照片" readonly oninput="S.tcodes[this.dataset.tk]=this.value.trim()"><b>挑選照片</b></div>') +
       '<div class="glabel">② 選擇團體海報</div>' + posterSel(x.show, key, 'tp_' + k) + '</div>';
   }).join('');
 }
