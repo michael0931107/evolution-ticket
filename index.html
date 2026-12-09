@@ -257,7 +257,7 @@
 </div></div>
 <div class="modal hide" id="modal" onclick="if(event.target===this)this.classList.add('hide')"><div class="box">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="mTitle">選擇照片檔號</h2><button class="ghost" onclick="$('modal').classList.add('hide')">關閉</button></div>
-  <div class="small mute">選組別後點照片放大確認，再按「使用這張」帶入檔號。※ 這裡看到的是<b>小檔</b>（挑選用），精修照片會提供<b>完整電子檔</b>。<br>★ 選單最後的「<b>0-3</b>」為拍攝日所挑選之照片，已經精修完成，提供大家參考，也可選擇該照片。</div>
+  <div class="small mute">選組別後點照片放大確認，再按「使用這張」帶入檔號。※ 這裡看到的是<b>小檔</b>（挑選用），精修照片會提供<b>完整電子檔</b>。<br>★ 選單最後的「<b>0-3</b>」為拍攝日所挑選之照片，已經精修完成，提供大家參考，也可選擇該照片。<br><span style="color:#FFD166">※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。</span></div>
   <div id="galStu" style="margin:10px 0"></div>
   <div class="gal" id="gal"></div>
 </div><div class="galpv hide" id="galPv"></div></div>
@@ -395,7 +395,7 @@ function boot(d, me) {
     rule('01', '購票優惠', '同場次購買 2 張以上，最貴的一張原價，其餘皆享 ' + Math.round(d.discount * 100) / 10 + ' 折。' + (d.comboDiscount > 0 && d.comboDiscount < 1 ? '<br>同時購買午場與晚場票券，票券金額再享 ' + Math.round(d.comboDiscount * 100) / 10 + ' 折。' : '')) +
     rule('02', '選位規則', '每場每筆訂單最多購買 ' + d.maxPerShow + ' 張，座位須同排連號（可跨走道），且不可留下單一空位。') +
     rule('03', 'A區贈品', '贈送個人精修電子照片＋個人小卡吊飾組，兩項贈品使用同一張照片，只需挑選一次。') +
-    rule('04', '照片挑選', '網頁照片為預覽小圖，最終將提供完整精修電子檔。<br>「0-3」資料夾為已完成精修的照片，也可直接選用。') +
+    rule('04', '照片挑選', '網頁照片為預覽小圖，最終將提供完整精修電子檔。<br>「0-3」資料夾為已完成精修的照片，也可直接選用。<br>※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。') +
     rule('05', '座位保留', '點選「下一步」後，座位將保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘可選擇延長。<br>若未回應、返回選位頁或重新整理網頁，座位將自動釋出。');
   $('zoneInfo').innerHTML = '<div class="rh">【各區票價與贈品】</div>' + ['A', 'B', 'C'].map(z => '<div class="zl"><b>' + z + ' 區　' + money(d.prices[z]) + '</b><div>' + (d.zoneInfo[z] ? esc(d.zoneInfo[z]) : '無贈品') + '</div></div>').join('') + photoNote();
   const b = d.bank;

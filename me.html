@@ -70,7 +70,7 @@
 <div class="loading hide" id="loading">處理中…</div>
 <div class="modal hide" id="modal" onclick="if(event.target===this)this.classList.add('hide')"><div class="box">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">選擇照片檔號</h2><button class="ghost" onclick="$('modal').classList.add('hide')">關閉</button></div>
-  <div class="small mute">選組別後點照片放大確認，再按「使用這張」帶入檔號。※ 這裡看到的是<b>小檔</b>（挑選用），精修照片會提供<b>完整電子檔</b>。<br>★ 選單最後的「<b>0-3</b>」為拍攝日所挑選之照片，已經精修完成，提供大家參考，也可選擇該照片。</div>
+  <div class="small mute">選組別後點照片放大確認，再按「使用這張」帶入檔號。※ 這裡看到的是<b>小檔</b>（挑選用），精修照片會提供<b>完整電子檔</b>。<br>★ 選單最後的「<b>0-3</b>」為拍攝日所挑選之照片，已經精修完成，提供大家參考，也可選擇該照片。<br><span style="color:#FFD166">※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。</span></div>
   <div id="galStu" style="margin:10px 0"></div>
   <div class="gal" id="gal"></div>
 </div><div class="galpv hide" id="galPv"></div></div>
@@ -118,7 +118,7 @@ function render() {
   h += '<div class="card small">' +
     (D.deadline ? '📷 照片請於 <b class="warn">' + esc(D.photo && D.photo.deadline || D.deadline) + '</b> 前確認挑好，未選好者小卡可能無法於 1/2 領取。' + (D.closed ? '<b>（已截止，僅能查看）</b>' : '') + '<br>' : '') +
     '按「挑選照片」→ 從下拉選單選自己的<b>組別</b> → 點照片放大確認 → 按「使用這張」帶入檔號。組別裡找不到，可在選單最下方切換到 <b>未挑小檔A</b>（正式拍攝日）、<b>未挑小檔B</b>（補拍日）、<b>選出小檔</b>（現場已與攝影師確認）。每一張挑一個檔號。<br>' +
-    'A 區票券贈送的個人照電子檔與個人小卡吊飾組使用<b>同一張照片</b>，只需填一個檔號；加購的個人照每一張填一個檔號。檔號經我們確認後（顯示 🔒）就無法再修改。<br>A／B 區票券另送 <b>A4壓克力團體海報</b>：在票券下方的選單選組別（午場票選午場組別、晚場票選晚場組別），選了就會自動儲存。</div>';
+    'A 區票券贈送的個人照電子檔與個人小卡吊飾組使用<b>同一張照片</b>，只需填一個檔號；加購的個人照每一張填一個檔號。檔號經我們確認後（顯示 🔒）就無法再修改。<br>A／B 區票券另送 <b>A4壓克力團體海報</b>：在票券下方的選單選組別（午場票選午場組別、晚場票選晚場組別），選了就會自動儲存。<br>※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。</div>';
   if (!D.orders.length) {
     h += '<div class="card" style="text-align:center">找不到這個 Google 帳號的訂單。<div class="small mute" style="margin-top:6px">訂單是依購票時填寫的 Email 查詢，請確認登入的帳號與購票 Email 相同。' + (D.contact ? '<br>如有問題請聯絡：' + esc(D.contact) : '') + '</div></div>';
     $('main').innerHTML = h; return;
