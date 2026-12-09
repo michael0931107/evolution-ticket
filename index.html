@@ -92,6 +92,11 @@
   .bigwarn div{font-size:15px;font-weight:400;margin-top:6px}
   .bigwarn b{color:#FFD86B}
   .pickhint{text-align:center;font-size:17px;font-weight:700;color:#FFD86B;margin:14px 0 8px;padding:10px;border:1px dashed rgba(255,216,107,.55)}
+  #zoneInfo{margin:0 0 12px;padding:12px 14px;border:1px solid #3A1716;background:rgba(179,32,28,.06);line-height:1.65}
+  #zoneInfo .rh{color:var(--txt);font-weight:700;margin-bottom:6px}
+  #zoneInfo .zl{display:flex;gap:12px;padding:6px 0;border-top:1px dashed #3A1716}
+  #zoneInfo .zl:first-of-type{border-top:0}
+  #zoneInfo .zl b{color:var(--txt);white-space:nowrap;min-width:7.5em}
   #rules{margin:12px 0;padding:12px 14px;border:1px solid #3A1716;background:rgba(179,32,28,.06);line-height:1.65}
   #rules .rh{color:var(--txt);font-weight:700;margin-bottom:6px}
   #rules .rl{display:flex;gap:10px;padding:6px 0;border-top:1px dashed #3A1716}
@@ -161,6 +166,7 @@
         <span><i style="background:#3a3030"></i>VIP（不開放）</span>
       </div>
       <div class="small mute" id="rules"></div>
+      <div class="small mute" id="zoneInfo"></div>
       <div class="pickhint">👇 選位請由下方座位圖選取</div>
       <div class="zoom">縮放 <button onclick="zoom(-2)">－</button><button onclick="zoom(2)">＋</button><button class="zfit" onclick="zoomFit()">全景</button></div>
       <div class="mapbox"><div class="map" id="map"></div></div>
@@ -168,7 +174,6 @@
     <div class="card">
       <h2>已選座位</h2>
       <div id="ticketList"></div>
-      <div class="small mute" id="zoneInfo" style="margin-top:10px"></div>
     </div>
     <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
       <button class="ghost" onclick="skipTickets()">不買票，只買商品 →</button>
@@ -392,7 +397,7 @@ function boot(d, me) {
     rule('03', 'A區贈品', '贈送個人精修電子照片＋個人小卡吊飾組，兩項贈品使用同一張照片，只需挑選一次。') +
     rule('04', '照片挑選', '網頁照片為預覽小圖，最終將提供完整精修電子檔。<br>「0-3」資料夾為已完成精修的照片，也可直接選用。') +
     rule('05', '座位保留', '點選「下一步」後，座位將保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘可選擇延長。<br>若未回應、返回選位頁或重新整理網頁，座位將自動釋出。');
-  $('zoneInfo').innerHTML = ['A', 'B', 'C'].filter(z => d.zoneInfo[z]).map(z => '<b>' + z + ' 區</b>：' + esc(d.zoneInfo[z])).join('<br>') + photoNote();
+  $('zoneInfo').innerHTML = '<div class="rh">【各區票價與贈品】</div>' + ['A', 'B', 'C'].map(z => '<div class="zl"><b>' + z + ' 區　' + money(d.prices[z]) + '</b><div>' + (d.zoneInfo[z] ? esc(d.zoneInfo[z]) : '無贈品') + '</div></div>').join('') + photoNote();
   const b = d.bank;
   $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
     '<br>帳號：<b>' + esc(b.account) + '</b><button class="copy" onclick="copyTxt(\'' + esc(b.account) + '\')">複製</button>' +
