@@ -82,7 +82,8 @@ function check(text) {
   show('', '查詢中…');
   call('checkIn', PASS, text, $('show').value).then(r => {
     busy = false;
-    const info = r.seat ? (r.show + '｜' + r.seat + '｜' + r.zone + ' 區<br>' + r.ticket) : '';
+    const info = r.goods ? ('訂單 ' + r.order + '<br>' + r.goods.map(g => '・' + g).join('<br>'))
+      : r.seat ? (r.show + '｜' + r.seat + '｜' + r.zone + ' 區' + (r.gift ? '<br>贈品：' + r.gift : '') + '<br>' + r.ticket) : '';
     if (r.ok) { okCount++; $('count').textContent = '本裝置已驗票 ' + okCount + ' 張'; show('ok', '✔ ' + r.msg, info); }
     else show(r.dup ? 'dup' : 'bad', '✖ ' + r.msg, info);
     $('manual').value = '';

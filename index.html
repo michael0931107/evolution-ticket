@@ -97,6 +97,11 @@
   #zoneInfo .zl{display:flex;gap:12px;padding:6px 0;border-top:1px dashed #3A1716}
   #zoneInfo .zl:first-of-type{border-top:0}
   #zoneInfo .zl b{color:var(--txt);white-space:nowrap;min-width:7.5em}
+  .gthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;margin:6px 0 4px}
+  .gth{cursor:pointer;border:2px solid transparent;text-align:center;font-size:11px;color:var(--mute);line-height:1.3}
+  .gth img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+  .gth.on{border-color:var(--red,#B3201C);color:var(--txt)}
+  .gth span{display:block;padding:2px 0}
   #rules{margin:12px 0;padding:12px 14px;border:1px solid #3A1716;background:rgba(179,32,28,.06);line-height:1.65}
   #rules .rh{color:var(--txt);font-weight:700;margin-bottom:6px}
   #rules .rl{display:flex;gap:10px;padding:6px 0;border-top:1px dashed #3A1716}
@@ -200,6 +205,7 @@
     <div class="card">
       <h2>紀念商品加購（非必選）</h2>
       <div class="small mute" style="margin-bottom:12px">可自由選購，不加購也能直接結帳。加購商品不適用多張票券折扣。</div>
+      <div class="bigwarn" id="addonWarn" style="font-size:16px"></div>
       <div class="grid2" id="prods"></div>
     </div>
     <div class="card"><h2>購物清單</h2><div id="cartList"></div></div>
@@ -396,7 +402,9 @@ function boot(d, me) {
     rule('02', '選位規則', '每場每筆訂單最多購買 ' + d.maxPerShow + ' 張，座位須同排連號（可跨走道），且不可留下單一空位。') +
     rule('03', 'A區贈品', '贈送個人精修電子照片＋個人小卡吊飾組，兩項贈品使用同一張照片，只需挑選一次。') +
     rule('04', '照片挑選', '網頁照片為預覽小圖，最終將提供完整精修電子檔。<br>「0-3」資料夾為已完成精修的照片，也可直接選用。<br>※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。') +
-    rule('05', '座位保留', '點選「下一步」後，座位將保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘可選擇延長。<br>若未回應、返回選位頁或重新整理網頁，座位將自動釋出。');
+    rule('05', '座位保留', '點選「下一步」後，座位將保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘可選擇延長。<br>若未回應、返回選位頁或重新整理網頁，座位將自動釋出。') +
+    rule('06', '電子票券與領取', '確認收款後，Email 將寄出每張票的入場 QR Code，以及加購商品的領取 QR Code。<br>演出當天憑 QR Code 入場、領取票券贈品與加購商品。') +
+    rule('07', '加購截止', '所有加購商品須於 <b>' + addonDL() + '</b> 前完成訂購，逾期恕無法於 1/2 當天領取。');
   $('zoneInfo').innerHTML = '<div class="rh">【各區票價與贈品】</div>' + ['A', 'B', 'C'].map(z => '<div class="zl"><b>' + z + ' 區　' + money(d.prices[z]) + '</b><div>' + (d.zoneInfo[z] ? esc(d.zoneInfo[z]) : '無贈品') + '</div></div>').join('') + photoNote();
   const b = d.bank;
   $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
@@ -603,6 +611,8 @@ function posterMissing() {
   return true;
 }
 const MID_PHOTO_OPEN = new Date('2026-12-14T00:00:00+08:00').getTime();
+function addonDL() { const t = Number((S.d || {}).addonDeadline || 0); if (!t) return '12/18（五）23:59'; const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + '日一二三四五六'[d.getDay()] + '）' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function addonClosed() { const t = Number((S.d || {}).addonDeadline || 0); return !!t && Date.now() > t; }
 function midLocked() { return Date.now() < MID_PHOTO_OPEN; }
 function renderGift() {
   S.tcodes = S.tcodes || {}; S.tposters = S.tposters || {};
@@ -649,7 +659,11 @@ function renderStep2() {
       const cap = hasCap ? '<div class="small mute">剩餘名額：' + SHOWS.map(sh => sh + ' 妝 ' + d.capRemain[sh]['妝'] + '／髮 ' + d.capRemain[sh]['髮']).join('；') + '</div>' : '';
       const sel = '<label class="small">選擇款式<select id="pT' + key + '" onchange="groupSel(\'' + key + '\', Number(this.value))">' +
         list.map(k => { const x = d.products[k]; return '<option value="' + k + '">' + esc(String(x.name).split('｜').slice(1).join('｜')) + '　' + money(x.price) + '</option>'; }).join('') + '</select></label>';
-      cards.push('<div class="prod">' + gallery(first, key) + '<b style="font-size:17px">' + esc(g) + '</b><div class="small mute" id="pD' + key + '">' + esc(first.desc) + '</div>' + cap +
+      const gimgs = []; list.forEach(k => imgs(d.products[k]).forEach(u => gimgs.push({ u: u, k: k })));
+      const gal = gimgs.length ? '<img id="pI' + key + '" src="' + esc(gimgs[0].u) + '" alt="">' +
+        '<div class="gthumbs">' + gimgs.map(x => '<div class="gth' + (x.k === gimgs[0].k ? ' on' : '') + '" data-k="' + x.k + '" onclick="groupPick(\'' + key + '\',' + x.k + ',\'' + esc(x.u) + '\')"><img src="' + esc(x.u) + '" alt=""><span>' + esc(String(d.products[x.k].name).split('｜').slice(1).join('｜').replace(/（[^）]*）/g, '')) + '</span></div>').join('') + '</div>'
+        : gallery(first, key);
+      cards.push('<div class="prod">' + gal + '<b style="font-size:17px">' + esc(g) + '</b><div class="small mute" id="pD' + key + '">' + esc(first.desc) + '</div>' + cap +
         (list.length ? '<div class="price" id="pP' + key + '">' + money(first.price) + '</div>' + sel + prodField(first, key) +
           '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(Number($(\'pT' + key + '\').value),\'' + key + '\')">加入</button></div>'
           : '<div class="price">價格待公布</div>') + '</div>');
@@ -673,6 +687,8 @@ function renderStep2() {
       '<div class="price">' + (ok ? money(p.price) : '價格待公布') + '</div>' +
       (ok ? prodField(p, i) + '<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:10px" onclick="addCart(' + i + ')">加入</button></div>' : '') + '</div>');
   });
+  $('addonWarn').innerHTML = addonClosed() ? '⛔ 加購商品已於 ' + addonDL() + ' 截止訂購' : '⚠️ 所有加購商品須於 ' + addonDL() + ' 前完成訂購<div>逾期恕無法於 1/2 當天領取。付款確認後會以 Email 寄出領取 QR Code，當天憑 QR Code 領取。</div>';
+  if (addonClosed()) { $('prods').innerHTML = ''; S.cart = []; renderCart(); return; }
   $('prods').innerHTML = cards.join('');
   d.products.forEach((p, i) => { if (p.price !== null && (p.tiers || p.photo) && $('pR' + i)) addPhotoRow(i); });
   renderCart();
@@ -699,15 +715,18 @@ function updPhoto(i) {
   $('pP' + i).innerHTML = '共 ' + n + ' ' + u + '　' + money(now) + (inCart ? '<div class="small mute">（購物清單已有 ' + inCart + ' ' + u + '，合計 ' + (inCart + n) + ' ' + u + ' ' + money(lineAmt(p, inCart + n)) + '）</div>' : '') +
     (p.price * n > now ? '<div class="small" style="color:#7BD88F">比單買省 ' + money(p.price * (inCart + n) - lineAmt(p, inCart + n)) + '</div>' : '');
 }
-function groupSel(key, k) {
+function groupSel(key, k, src) {
   const p = S.d.products[k];
   $('pP' + key).textContent = money(p.price);
   $('pD' + key).textContent = p.desc || '';
   const list = String(p.img || '').split(/[,\s]+/).filter(Boolean);
   const main = $('pI' + key), th = $('pTh' + key);
-  if (main && main.tagName === 'IMG' && list.length) main.src = list[0];
-  if (th) th.innerHTML = list.length > 1 ? list.map(u => '<img src="' + esc(u) + '" onclick="$(\'pI' + key + '\').src=this.src" alt="">').join('') : '';
+  if (main && main.tagName === 'IMG' && (src || list.length)) main.src = src || list[0];
+  const box = main && main.parentNode.querySelector('.gthumbs');
+  if (box) box.querySelectorAll('.gth').forEach(el => el.classList.toggle('on', Number(el.dataset.k) === k));
+  else if (th) th.innerHTML = list.length > 1 ? list.map(u => '<img src="' + esc(u) + '" onclick="$(\'pI' + key + '\').src=this.src" alt="">').join('') : '';
 }
+function groupPick(key, k, src) { const sel = $('pT' + key); if (sel) sel.value = String(k); groupSel(key, k, src); }
 function addCart(i, key) {
   if (key === undefined) key = i;
   const p = S.d.products[i];
