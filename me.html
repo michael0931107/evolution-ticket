@@ -148,6 +148,7 @@ function render() {
             ? '<select style="width:100%;margin-top:6px" onchange="savePoster(' + it.row + ',this)"><option value="">請選擇團體海報組別</option>' + list.map(g => '<option' + (g === it.poster.value ? ' selected' : '') + ' value="' + esc(g) + '">' + esc(g) + '</option>').join('') + '</select>'
             : '<div style="margin-top:4px">' + (it.poster.value ? esc(it.poster.value) : (list.length ? '—' : '<span class="small mute">' + esc(it.show) + '組別待公佈</span>')) + '</div>') + '</div>' + ph;
       }
+      if (it.type !== (o.items[ii - 1] || {}).type) rows += '<tr><td colspan="2" style="padding-top:12px;color:var(--gold,#E8C46A);font-weight:700">' + (it.type === '票券' ? '🎫 票券與贈品（海報・精修照・小卡）' : '🛍 加購商品（另外付費）') + '</td></tr>';
       rows += '<tr><td>' + label + (it.ticket ? '<div class="small mute">票券編號 ' + esc(it.ticket) + '</div>' : '') + ph + '</td><td class="r">' + money(it.amount) + '</td></tr>';
     });
     h += '<div class="card"><div class="oh"><div><b>' + esc(o.id) + '</b>　' + badge(o.status) + '</div><div class="small mute">' + esc(o.time) + '</div></div>' +

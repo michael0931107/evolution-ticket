@@ -21,7 +21,8 @@
   header .sub{font-size:22px;letter-spacing:8px}
   header .meta{color:var(--mute);margin-top:6px}
   .steps{display:flex;gap:8px;justify-content:center;margin:22px 0}
-  .steps div{padding:8px 16px;border:1px solid var(--line);color:var(--mute);font-weight:700;font-size:14px}
+  .steps div{padding:8px 12px;border:1px solid var(--line);color:var(--mute);font-weight:700;font-size:14px;white-space:nowrap}
+  @media(max-width:420px){.steps{gap:5px}.steps div{padding:7px 8px;font-size:13px}}
   .steps div.on{background:var(--red);border-color:var(--red);color:#fff}
   .card{background:var(--panel);border:1px solid var(--line);padding:18px;margin-bottom:16px}
   h2{margin:0 0 12px;font-size:20px}
@@ -148,7 +149,7 @@
     <nav class="topnav"><a class="mybtn" href="lineup.html">舞序</a><a class="mybtn" id="myBtn" href="https://script.google.com/macros/s/AKfycbxyt-SboO8CMlUBwu27fc-SdDm78mV-egfaI0M97vltUtKx6nnEsLhFYSQNhDWqynuX/exec" target="_top">我的訂單</a></nav>
   </header>
 
-  <div class="steps"><div id="st1" class="on">1 選位</div><div id="st2">2 贈品・加購</div><div id="st3">3 結帳</div></div>
+  <div class="steps"><div id="st1" class="on">1 選位</div><div id="st2">2 選擇贈品</div><div id="st3">3 加購</div><div id="st4">4 結帳</div></div>
   <div id="closed" class="card hide" style="text-align:center"><h2>目前尚未開放購票</h2><div class="mute">請留意官方公告</div></div>
   <div id="gate" class="card hide" style="text-align:center;padding:36px 18px">
     <h2>購票前請先用 Google 帳號登入</h2>
@@ -202,20 +203,28 @@
       <div id="giftList" style="display:flex;flex-direction:column;gap:12px"></div>
       <div class="small mute" style="margin-top:12px">團體海報須選擇所購票券對應的場次組別。</div>
     </div>
+    <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap">
+      <button class="ghost" onclick="backToSeats()">← 回到選位</button>
+    </div>
+  </section>
+
+  <!-- STEP 3 加購 -->
+  <section id="step3" class="hide">
     <div class="card">
       <h2>紀念商品加購（非必選）</h2>
+      <div class="gnote" style="margin-bottom:12px">這裡是<b>另外付費加購</b>的商品，和票券贈送的海報、精修照、小卡<b>分開計算</b>。不需要加購可以直接按「下一步：結帳」。</div>
       <div class="small mute" style="margin-bottom:12px">可自由選購，不加購也能直接結帳。加購商品不適用多張票券折扣。</div>
       <div class="bigwarn" id="addonWarn" style="font-size:16px"></div>
       <div class="grid2" id="prods"></div>
     </div>
     <div class="card"><h2>購物清單</h2><div id="cartList"></div></div>
     <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap">
-      <button class="ghost" onclick="backToSeats()">← 回到選位</button>
+      <button class="ghost" onclick="backFromAddon()">← 上一步</button>
     </div>
   </section>
 
-  <!-- STEP 3 -->
-  <section id="step3" class="hide">
+  <!-- STEP 4 結帳 -->
+  <section id="step4" class="hide">
     <div class="card"><h2>訂單明細</h2><div id="summary"></div></div>
     <div class="card">
       <h2>購買人資料</h2>
@@ -235,12 +244,12 @@
       <label style="display:block;margin-top:12px"><input type="checkbox" id="bConfirm"> 我已完成轉帳，並確認以上資料正確</label>
     </div>
     <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap">
-      <button class="ghost" onclick="go(2)">← 回到加購</button>
+      <button class="ghost" onclick="go(3)">← 回到加購</button>
     </div>
   </section>
 
   <!-- DONE -->
-  <section id="step4" class="hide">
+  <section id="step5" class="hide">
     <div class="card" style="text-align:center;padding:40px 18px">
       <h2 style="font-size:26px">訂單已送出</h2>
       <div style="font-size:18px;margin:10px 0">訂單編號 <b id="doneId" style="font-family:Montserrat"></b></div>
@@ -356,7 +365,7 @@ let TOKEN = '';
   try { TOKEN = q || sessionStorage.getItem('evoT') || ''; } catch (e) { TOKEN = q; }
 })();
 function showGate(msg) {
-  ['step1', 'step2', 'step3', 'step4', 'bar', 'whoBar'].forEach(id => $(id).classList.add('hide'));
+  ['step1', 'step2', 'step3', 'step4', 'step5', 'bar', 'whoBar'].forEach(id => $(id).classList.add('hide'));
   document.querySelector('.steps').classList.add('hide');
   $('gateBtn').href = LOGIN_URL + '?next=buy';
   $('gate').classList.remove('hide');
@@ -442,14 +451,18 @@ function refreshSeats() {
 }
 
 /* ---------- 流程 ---------- */
+function hasGift() { return priced().some(x => x.zone === 'A' || x.zone === 'B'); }
+function backFromAddon() { if (hasGift()) go(2); else if (priced().length) backToSeats(); else go(1); }
 function go(n) {
   S.step = n;
-  [1, 2, 3, 4].forEach(i => $('step' + i).classList.toggle('hide', i !== n));
-  [1, 2, 3].forEach(i => $('st' + i).classList.toggle('on', i === n));
-  $('bar').classList.toggle('hide', n === 4);
+  [1, 2, 3, 4, 5].forEach(i => $('step' + i).classList.toggle('hide', i !== n));
+  [1, 2, 3, 4].forEach(i => $('st' + i).classList.toggle('on', i === n));
+  $('st2').style.opacity = hasGift() || n === 1 ? '' : '.4';
+  $('bar').classList.toggle('hide', n === 5);
   if (n === 1) renderStep1();
-  if (n === 2) renderStep2();
-  if (n === 3) renderStep3();
+  if (n === 2) renderGift();
+  if (n === 3) renderStep2();
+  if (n === 4) renderStep3();
   window.scrollTo(0, 0);
   renderBar();
 }
@@ -462,9 +475,10 @@ function renderBar() {
   const btn = $('barBtn');
   const selErr = S.step === 1 ? SHOWS.map(sh => { const e = validateRun(S.sel[sh], sh); return e ? sh + '：' + e : ''; }).filter(Boolean)[0] || '' : '';
   $('barErr').textContent = selErr;
-  if (S.step === 1) { btn.textContent = t.some(x => x.zone === 'A' || x.zone === 'B') ? '下一步：挑選贈品照片' : '下一步：加購商品'; btn.disabled = !t.length || !!selErr; btn.onclick = toStep2; }
-  if (S.step === 2) { btn.textContent = '下一步：結帳'; btn.disabled = !t.length && !S.cart.length; btn.onclick = () => { if (posterMissing()) return; go(3); }; }
-  if (S.step === 3) { btn.textContent = '確認送出訂單'; btn.onclick = submit; btn.disabled = false; }
+  if (S.step === 1) { btn.textContent = hasGift() ? '下一步：選擇贈品' : '下一步：加購商品'; btn.disabled = !t.length || !!selErr; btn.onclick = toStep2; }
+  if (S.step === 2) { btn.textContent = '下一步：加購商品'; btn.disabled = false; btn.onclick = () => { if (posterMissing()) return; go(3); }; }
+  if (S.step === 3) { btn.textContent = '下一步：結帳'; btn.disabled = !t.length && !S.cart.length; btn.onclick = () => { if (posterMissing()) { go(2); return; } go(4); }; }
+  if (S.step === 4) { btn.textContent = '確認送出訂單'; btn.onclick = submit; btn.disabled = false; }
 }
 
 /* ---------- STEP 1 選位 ---------- */
@@ -561,13 +575,13 @@ function toStep2() {
       if (r.unavailable) { SHOWS.forEach(sh => S.una[sh] = new Set(r.unavailable[sh])); if (!dropLost()) toast(r.msg); renderStep1(); } else toast(r.msg);
       return;
     }
-    S.holdId = r.holdId; S.exp = r.expires; saveHold(); go(2);
+    S.holdId = r.holdId; S.exp = r.expires; saveHold(); go(hasGift() ? 2 : 3);
   }).catch(e => { busy(false); S.holding = false; toast('錯誤：' + e.message); });
 }
 function skipTickets() {
   const h = S.holdId; S.sel = { '午場': [], '晚場': [] }; S.holdId = null; S.exp = 0; saveHold();
   if (h) call('releaseHold', h);
-  go(2);
+  go(3);
 }
 
 function dropHold() { const h = S.holdId; S.holdId = null; S.exp = 0; S.asked = false; saveHold(); $('keepM').classList.add('hide'); return h ? call('releaseHold', h).catch(() => { }) : Promise.resolve(); }
@@ -582,7 +596,7 @@ function keepHold() {
   }).catch(e => { busy(false); S.holding = false; toast('錯誤：' + e.message); });
 }
 setInterval(() => {
-  if (!S.exp || S.step === 1 || S.step === 4 || !priced().length) { $('timer').textContent = ''; return; }
+  if (!S.exp || S.step === 1 || S.step === 5 || !priced().length) { $('timer').textContent = ''; return; }
   const left = Math.floor((S.exp - Date.now()) / 1000);
   if (left <= 0) { backToSeats(); toast('座位保留時間已到，座位已釋放，請重新選位'); return; }
   if (left <= 60 && !S.asked && !S.holding) { S.asked = true; $('keepM').classList.remove('hide'); }
@@ -628,7 +642,6 @@ function renderGift() {
   }).join('');
 }
 function renderStep2() {
-  renderGift();
   const d = S.d;
   const gname = p => String(p.name).indexOf('｜') >= 0 ? String(p.name).split('｜')[0] : '';
   const groups = {}; d.products.forEach((p, i) => { const g = gname(p); if (g) (groups[g] = groups[g] || []).push(i); });
@@ -889,7 +902,7 @@ function submit() {
     S.exp = 0; S.holdId = null; saveHold();
     $('doneId').textContent = r.orderId;
     $('doneMsg').innerHTML = '應付金額 ' + money(r.total) + '<br>確認信已寄至 ' + esc(buyer.email) + '。我們核對款項後，會再寄出含 QR Code 的電子票券。<br>個人照／小卡的照片檔號，可到<a style="color:var(--txt)" href="me.html?t=' + encodeURIComponent(TOKEN) + '">「我的訂單」</a>填寫。' + photoNote() + (S.d.contact ? '<br>如有問題請聯絡：' + esc(S.d.contact) : '');
-    go(4);
+    go(5);
   }).catch(e => { busy(false); toast('送出失敗：' + e.message); });
 }
 </script>
