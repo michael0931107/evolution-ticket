@@ -91,6 +91,7 @@
   .bigwarn{border:2px solid var(--red,#B3201C);background:rgba(179,32,28,.18);padding:14px 16px;margin-bottom:14px;font-size:18px;font-weight:700;color:#fff;line-height:1.5}
   .bigwarn div{font-size:15px;font-weight:400;margin-top:6px}
   .bigwarn b{color:#FFD86B}
+  .pickhint{text-align:center;font-size:17px;font-weight:700;color:#FFD86B;margin:14px 0 8px;padding:10px;border:1px dashed rgba(255,216,107,.55)}
   #rules{margin:12px 0;padding:12px 14px;border:1px solid #3A1716;background:rgba(179,32,28,.06);line-height:1.65}
   #rules .rh{color:var(--txt);font-weight:700;margin-bottom:6px}
   #rules .rl{display:flex;gap:10px;padding:6px 0;border-top:1px dashed #3A1716}
@@ -160,6 +161,7 @@
         <span><i style="background:#3a3030"></i>VIP（不開放）</span>
       </div>
       <div class="small mute" id="rules"></div>
+      <div class="pickhint">👇 選位請由下方座位圖選取</div>
       <div class="zoom">縮放 <button onclick="zoom(-2)">－</button><button onclick="zoom(2)">＋</button><button class="zfit" onclick="zoomFit()">全景</button></div>
       <div class="mapbox"><div class="map" id="map"></div></div>
     </div>
