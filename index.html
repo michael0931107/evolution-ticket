@@ -318,6 +318,8 @@ function priced() {
     const t = S.sel[sh].map(k => ({ show: sh, key: k, zone: zoneOf(k), base: S.d.prices[zoneOf(k)] })).sort((p, q) => q.base - p.base);
     t.forEach((x, i) => { x.price = (t.length >= 2 && i > 0) ? Math.round(x.base * S.d.discount) : x.base; out.push(x); });
   });
+  const cd = Number(S.d.comboDiscount || 1);
+  if (cd > 0 && cd < 1 && SHOWS.every(sh => S.sel[sh].length)) out.forEach(x => { x.combo = true; x.price = Math.round(x.price * cd); });
   return out;
 }
 function lineAmt(p, q) {
@@ -379,7 +381,7 @@ function boot(d, me) {
   ['A', 'B', 'C'].forEach(z => $('p' + z).textContent = money(d.prices[z]));
   const rule = (n, t, b) => '<div class="rl"><div class="rn">' + n + '</div><div><b>' + t + '</b><div>' + b + '</div></div></div>';
   $('rules').innerHTML = '<div class="rh">【購票及選位須知】</div>' +
-    rule('01', '購票優惠', '同場次購買 2 張以上，最貴的一張原價，其餘皆享 ' + Math.round(d.discount * 100) / 10 + ' 折。') +
+    rule('01', '購票優惠', '同場次購買 2 張以上，最貴的一張原價，其餘皆享 ' + Math.round(d.discount * 100) / 10 + ' 折。' + (d.comboDiscount > 0 && d.comboDiscount < 1 ? '<br>同時購買午場與晚場票券，票券金額再享 ' + Math.round(d.comboDiscount * 100) / 10 + ' 折。' : '')) +
     rule('02', '選位規則', '每場每筆訂單最多購買 ' + d.maxPerShow + ' 張，座位須同排連號（可跨走道），且不可留下單一空位。') +
     rule('03', 'A區贈品', '贈送個人精修電子照片＋個人小卡吊飾組，兩項贈品使用同一張照片，只需挑選一次。') +
     rule('04', '照片挑選', '網頁照片為預覽小圖，最終將提供完整精修電子檔。<br>「0-3」資料夾為已完成精修的照片，也可直接選用。') +
@@ -525,6 +527,7 @@ function renderTickets() {
       '</td><td class="r">' + (x.price !== x.base ? '<s class="mute small">' + money(x.base) + '</s> ' : '') + money(x.price) + '</td></tr>';
   });
   h += '</table>';
+  if (t[0].combo) h += '<div class="small" style="margin-top:6px;color:var(--gold,#E8C46A)">✓ 已同時選購午場與晚場，票券金額再享 ' + Math.round(S.d.comboDiscount * 100) / 10 + ' 折</div>';
   const errs = SHOWS.map(sh => { const e = validateRun(S.sel[sh], sh); return e ? sh + '：' + e : null; }).filter(Boolean);
   if (errs.length) h += '<div class="err small" style="margin-top:8px">' + errs.join('<br>') + '</div>';
   $('ticketList').innerHTML = h;
