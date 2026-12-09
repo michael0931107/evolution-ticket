@@ -322,19 +322,31 @@ function validateRun(keys, show) {
   if (!keys.length) return null;
   const max = S.d.maxPerShow;
   if (keys.length > max) return '每場最多購買 ' + max + ' 張';
-  const label = keys[0].split('-')[0];
-  if (keys.some(k => k.split('-')[0] !== label)) return '同一場次的座位必須在同一排';
-  const seats = rowSeats(label), av = avail(show);
-  const idx = keys.map(k => seats.findIndex(s => s.key === k)).sort((a, b) => a - b);
-  for (let i = 1; i < idx.length; i++) if (idx[i] !== idx[i - 1] + 1) return '座位必須同一排連號相鄰';
+  const av = avail(show); const rows = {};
+  keys.forEach(k => { const l = k.split('-')[0]; (rows[l] = rows[l] || []).push(k); });
+  for (const label in rows) {
+    const row = S.d.layout.find(r => r.label === label); if (!row) return '座位不存在';
+    const seats = [].concat(...row.blocks);
+    const err = rowGapErr(row, rows[label].map(k => seats.findIndex(s => s.key === k)), av);
+    if (err) return err;
+  }
+  return null;
+}
+function rowGapErr(row, idx, avail) {
+  const seats = [].concat(...row.blocks); const blk = []; row.blocks.forEach((bk, bi) => bk.forEach(() => blk.push(bi)));
   const sel = new Set(idx);
-  const free = i => i >= 0 && i < seats.length && seats[i].zone !== 'VIP' && (sel.has(i) || av(seats[i].key));
-  const a = idx[0], b = idx[idx.length - 1];
-  const blk = []; S.d.layout.find(r => r.label === label).blocks.forEach((bk, bi) => bk.forEach(() => blk.push(bi)));
-  let s = a; while (free(s - 1) && blk[s - 1] === blk[s]) s--;
-  let e = b; while (free(e + 1) && blk[e + 1] === blk[e]) e++;
-  if ((e - s + 1) - idx.length === 1) return null;
-  if (a - s === 1 || e - b === 1) return '選位後不可在旁邊留下單一空位（包含走道旁），請調整座位';
+  const free0 = i => seats[i].zone !== 'VIP' && (sel.has(i) || avail(seats[i].key));
+  let i = 0;
+  while (i < seats.length) {
+    if (!free0(i)) { i++; continue; }
+    let j = i; while (j + 1 < seats.length && free0(j + 1) && blk[j + 1] === blk[i]) j++;
+    let k = 0; for (let x = i; x <= j; x++) if (sel.has(x)) k++;
+    if (k && (j - i + 1 - k) !== 1) {
+      let run = 0;
+      for (let x = i; x <= j + 1; x++) { if (x <= j && !sel.has(x)) run++; else { if (run === 1) return '選位後不可留下單一空位（包含走道旁、兩組座位之間），請調整座位'; run = 0; } }
+    }
+    i = j + 1;
+  }
   return null;
 }
 function priced() {
@@ -408,7 +420,7 @@ function boot(d, me) {
   const rule = (n, t, b) => '<div class="rl"><div class="rn">' + n + '</div><div><b>' + t + '</b><div>' + b + '</div></div></div>';
   $('rules').innerHTML = midBanner + '<div class="rh">【購票及選位須知】</div>' +
     rule('01', '購票優惠', '同場次購買 2 張以上，最貴的一張原價，其餘皆享 ' + Math.round(d.discount * 100) / 10 + ' 折。' + (d.comboDiscount > 0 && d.comboDiscount < 1 ? '<br>同時購買午場與晚場票券，票券金額再享 ' + Math.round(d.comboDiscount * 100) / 10 + ' 折。' : '')) +
-    rule('02', '選位規則', '每場每筆訂單最多購買 ' + d.maxPerShow + ' 張，座位須同排連號（可跨走道），且不可留下單一空位。') +
+    rule('02', '選位規則', '每場每筆訂單最多購買 ' + d.maxPerShow + ' 張。可分成多組座位（不同排、不同區皆可），但不可在座位旁或兩組座位之間留下單一空位。') +
     rule('03', 'A區贈品', '贈送個人精修電子照片＋個人小卡吊飾組，兩項贈品使用同一張照片，只需挑選一次。') +
     rule('04', '照片挑選', '網頁照片為預覽小圖，最終將提供完整精修電子檔。<br>「0-3」資料夾為已完成精修的照片，也可直接選用。<br>※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。') +
     rule('05', '座位保留', '點選「下一步」後，座位將保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘可選擇延長。<br>若未回應、返回選位頁或重新整理網頁，座位將自動釋出。') +
@@ -514,25 +526,11 @@ function renderStep1() {
 }
 
 function pick(key) {
-  const show = S.show; let cur = S.sel[show].slice();
-  if (cur.includes(key)) {
-    const seats = rowSeats(key.split('-')[0]); const idx = cur.map(k => seats.findIndex(s => s.key === k)).sort((a, b) => a - b);
-    const i = seats.findIndex(s => s.key === key);
-    if (i !== idx[0] && i !== idx[idx.length - 1]) { toast('請從兩端取消座位，以維持座位相連'); return; }
-    S.sel[show] = cur.filter(k => k !== key);
-  } else {
-    if (!cur.length) cur = [key];
-    else {
-      const label = cur[0].split('-')[0];
-      const seats = rowSeats(label);
-      const idx = cur.map(k => seats.findIndex(s => s.key === k)).sort((a, b) => a - b);
-      const i = seats.findIndex(s => s.key === key);
-      if (key.split('-')[0] !== label || (i !== idx[0] - 1 && i !== idx[idx.length - 1] + 1)) {
-        toast('座位須同一排相連，已改為從這個座位重新選擇'); cur = [key];
-      } else if (cur.length >= S.d.maxPerShow) { toast('每場最多 ' + S.d.maxPerShow + ' 張'); return; }
-      else cur.push(key);
-    }
-    S.sel[show] = cur;
+  const show = S.show; const cur = S.sel[show].slice();
+  if (cur.includes(key)) { S.sel[show] = cur.filter(k => k !== key); }
+  else {
+    if (cur.length >= S.d.maxPerShow) { toast('每場最多 ' + S.d.maxPerShow + ' 張'); return; }
+    S.sel[show] = cur.concat(key);
   }
   renderStep1();
 }
