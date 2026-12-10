@@ -202,6 +202,7 @@
       </table>
       <div class="small mute" style="margin:10px 0 12px">每張 A、B 區票券皆享有一組贈品。</div>
       <div class="gnote"><b>照片還沒選好也沒關係！</b><br>可先完成購票，日後至「我的訂單」補選贈品。</div>
+      <div id="batchNote"></div>
       <hr class="gsep">
       <h2>選擇贈品</h2>
       <div id="giftList" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -482,7 +483,8 @@ function boot(d, me) {
 
 function photoNote() {
   const p = S.d && S.d.photo; if (!p || !p.deadline) return '';
-  if (p.batch2) return '<div class="warn-note">📷 您的訂單為<b>第二批製作</b>，團體海報與照片請於 <b>' + esc(p.deadline2 || '另行公告的時間') + '</b> 前到「我的訂單」確認，逾時無法修改。</div>';
+  if (p.batch === 2) return '<div class="warn-note">📷 您的訂單為<b>第二批製作</b>，A／B 區贈品（團體海報、精修照、小卡）<b>1/2 演出當天可能無法拿到</b>。團體海報與照片請於 <b>' + esc(p.deadline2 || '另行公告的時間') + '</b> 前到「我的訂單」確認，逾時無法修改。</div>';
+  if (p.batch === 3) return '<div class="warn-note">📷 目前下單的 A／B 區贈品（團體海報、精修照、小卡）將於<b>演出後製作，1/2 當天無法領取，需於演出後領取</b>。團體海報與照片請到「我的訂單」選擇' + (p.deadline3 ? '（截止 <b>' + esc(p.deadline3) + '</b>）' : '') + '。</div>';
   return '<div class="warn-note">📷 團體海報與照片請於 <b>' + esc(p.deadline) + '</b> 前確認挑好（A／B 區贈品、加購的個人照／小卡），<b>逾時無法修改</b>，未選好者小卡可能無法於 1/2 領取。</div>';
 }
 function copyTxt(t) { navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('已複製')); }
@@ -674,6 +676,9 @@ function addonClosed() { const t = Number((S.d || {}).addonDeadline || 0); retur
 function midLocked() { return Date.now() < MID_PHOTO_OPEN; }
 function renderGift() {
   S.tcodes = S.tcodes || {}; S.tposters = S.tposters || {};
+  const pb = (S.d.photo || {}).batch || 1;
+  $('batchNote').innerHTML = pb === 2 ? '<div class="warn-note" style="margin-top:10px">⚠️ 目前下單為<b>第二批製作</b>：贈品（團體海報、精修照、小卡）<b>1/2 演出當天可能無法拿到</b>。</div>'
+    : pb === 3 ? '<div class="warn-note" style="margin-top:10px">⚠️ 目前下單的贈品（團體海報、精修照、小卡）將於<b>演出後製作，1/2 當天無法領取，需於演出後領取</b>。</div>' : '';
   const t = priced().filter(x => x.zone === 'A' || x.zone === 'B');
   $('giftCard').classList.toggle('hide', !t.length);
   $('giftList').innerHTML = t.map((x, k) => {
