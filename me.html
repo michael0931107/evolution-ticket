@@ -116,7 +116,8 @@ function badge(st) { const cls = st === '已付款' ? 'b-paid' : st === '待審�
 function render() {
   let h = '<div class="card who"><div>已登入：<b style="color:var(--txt)">' + esc(D.email) + '</b></div><a href="javascript:void(0)" onclick="switchAccount(\'\')" class="small">切換帳號</a></div>';
   h += '<div class="card small">' +
-    (D.deadline ? '📷 照片請於 <b class="warn">' + esc(D.photo && D.photo.deadline || D.deadline) + '</b> 前確認挑好，未選好者小卡可能無法於 1/2 領取。' + (D.closed ? '<b>（已截止，僅能查看）</b>' : '') + '<br>' : '') +
+    (D.photo && D.photo.deadline ? '<div style="font-size:15px;line-height:1.7;margin-bottom:8px;padding:10px 12px;border:1px solid rgba(255,209,102,.5)">⏰ <b>團體海報</b>與<b>照片檔號</b>請於 <b class="warn">' + esc(D.photo.deadline) + '</b> 前確認，<b>逾時無法修改</b>，未選好者小卡可能無法於 1/2 領取。' +
+      '<br><span class="small mute">此時間之後才下單的訂單為第二批製作，' + (D.photo.deadline2 ? '修改截止：<b class="warn">' + esc(D.photo.deadline2) + '</b>' : '截止時間另行公告') + '。每筆訂單的截止時間標示在訂單上方。</span></div>' : '') +
     '按「挑選照片」→ 從下拉選單選自己的<b>組別</b> → 點照片放大確認 → 按「使用這張」帶入檔號。組別裡找不到，可在選單最下方切換到 <b>未挑小檔A</b>（正式拍攝日）、<b>未挑小檔B</b>（補拍日）、<b>選出小檔</b>（現場已與攝影師確認）。每一張挑一個檔號。<br>' +
     'A 區票券贈送的個人照電子檔與個人小卡吊飾組使用<b>同一張照片</b>，只需填一個檔號；加購的個人照每一張填一個檔號。檔號經我們確認後（顯示 🔒）就無法再修改。<br>A／B 區票券另送 <b>A4壓克力團體海報</b>：在票券下方的選單選組別（午場票選午場組別、晚場票選晚場組別），選了就會自動儲存。<br>※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。</div>';
   if (!D.orders.length) {
@@ -151,7 +152,8 @@ function render() {
       if (it.type !== (o.items[ii - 1] || {}).type) rows += '<tr><td colspan="2" style="padding-top:12px;color:var(--gold,#E8C46A);font-weight:700">' + (it.type === '票券' ? '🎫 票券與贈品（海報・精修照・小卡）' : '🛍 加購商品（另外付費）') + '</td></tr>';
       rows += '<tr><td>' + label + (it.ticket ? '<div class="small mute">票券編號 ' + esc(it.ticket) + '</div>' : '') + ph + '</td><td class="r">' + money(it.amount) + '</td></tr>';
     });
-    h += '<div class="card"><div class="oh"><div><b>' + esc(o.id) + '</b>　' + badge(o.status) + '</div><div class="small mute">' + esc(o.time) + '</div></div>' +
+    const dlNote = o.status === '已取消' || o.status === '已逾期' ? '' : '<div class="small" style="margin-top:6px;' + (o.late ? 'color:var(--mute,#9a8a88)' : 'color:#FFD166') + '">⏰ ' + (o.batch2 ? '第二批製作｜' : '') + '團體海報／照片檔號修改截止：' + (o.deadline ? '<b>' + esc(o.deadline) + '</b>' : '另行公告') + (o.late ? '（已截止，僅能查看）' : '') + '</div>';
+    h += '<div class="card"><div class="oh"><div><b>' + esc(o.id) + '</b>　' + badge(o.status) + '</div><div class="small mute">' + esc(o.time) + '</div></div>' + dlNote +
       '<table>' + rows + '<tr><td><b>總計</b></td><td class="r"><b>' + money(o.total) + '</b></td></tr></table>' +
       (o.status === '待審核' ? '<div class="small mute" style="margin-top:8px">我們正在核對匯款，確認後會寄出電子票券。</div>' : '') +
       (editable ? '<div style="text-align:right;margin-top:12px"><button class="btn" onclick="save(' + oi + ')">儲存照片檔號</button></div>' : '') + '</div>';
