@@ -942,7 +942,7 @@ function submit() {
   busy(true);
   call('submitOrder', { token: TOKEN, holdId: S.holdId, tickets: tickets, items: items, buyer: buyer, students: priced().length ? (S.stuIds || []) : [] }).then(r => {
     busy(false);
-    if (!r.ok) { if (r.relogin) { try { sessionStorage.removeItem('evoT'); } catch (e) { } return showGate(r.msg); } toast(r.msg); if (r.expired) { S.holdId = null; S.exp = 0; saveHold(); refreshSeats().then(() => go(1)); } return; }
+    if (!r.ok) { if (r.relogin) { try { sessionStorage.removeItem('evoT'); } catch (e) { } return showGate(r.msg); } toast(r.msg); if (r.badPoster) { call('getInitData').then(d => { S.d.posters = d.posters; S.tposters = {}; go(2); }); return; } if (r.expired) { S.holdId = null; S.exp = 0; saveHold(); refreshSeats().then(() => go(1)); } return; }
     S.exp = 0; S.holdId = null; saveHold();
     $('doneId').textContent = r.orderId;
     $('doneMsg').innerHTML = '應付金額 ' + money(r.total) + '<br>確認信已寄至 ' + esc(buyer.email) + '。我們核對款項後，會再寄出含 QR Code 的電子票券。<br>個人照／小卡的照片檔號，可到<a style="color:var(--txt)" href="me.html?t=' + encodeURIComponent(TOKEN) + '">「我的訂單」</a>填寫。' + photoNote() + (S.d.contact ? '<br>如有問題請聯絡：' + esc(S.d.contact) : '');
