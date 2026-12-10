@@ -386,7 +386,7 @@ function renderStu() {
   const nT = priced().length;
   $('stuCard').classList.toggle('hide', !off || !nT);
   if (!off || !nT) return;
-  if ((S.stuIds || []).length) { const n = Math.min(nT, STU_MAX); box.innerHTML = '<b style="color:#FFD86B">✅ 已套用（' + S.stuIds.length + ' 組）</b>：' + esc(stuText()) + '<br>' + n + ' 張票每張折 <b style="color:#FFD86B">' + money(stuOffNow()) + '</b>' + (nT > STU_MAX ? '（每筆最多折 ' + STU_MAX + ' 張，其餘不適用學員優惠）' : '') + ' <button class="ghost" style="padding:4px 10px;margin-left:6px" onclick="clearStu()">取消</button>'; return; }
+  if ((S.stuIds || []).length) { const n = Math.min(nT, STU_MAX); box.innerHTML = '<b style="color:#FFD86B">✅ 已套用（' + S.stuIds.length + ' 組）</b>：' + esc(stuText()) + '<br>' + n + ' 張票每張折 <b style="color:#FFD86B">' + money(stuOffNow()) + '</b>' + (nT > STU_MAX ? '（每筆最多折 ' + STU_MAX + ' 張，其餘不適用學員優惠）' : '') + ' <button class="ghost" style="padding:4px 10px;margin-left:6px" onclick="clearStu()">取消</button><div class="small mute" style="margin-top:6px">若列出的組別不是本人，請按「取消」後重新輸入。</div>'; return; }
   box.innerHTML = '<div style="line-height:1.8;margin-bottom:10px">有參加<b>成發或公演</b>的學員，輸入<b>學員本名</b>就能折扣：<br>・每參加 1 組，每張票折 <b style="color:#FFD86B">' + money(off) + '</b>（參加 2 組就折 ' + money(off * 2) + '，以此類推）<br>・每筆訂單最多 ' + STU_MAX + ' 張票可折<br>・每位學員的每個組別只能用一次，用過就不能再用</div>' +
     '<div style="display:flex;gap:6px"><input type="text" id="stuQ" placeholder="學員姓名，例如：王小明" style="flex:1;min-width:0" onkeydown="if(event.key===\'Enter\')findStu()"><button type="button" onclick="findStu()" style="white-space:nowrap">查詢</button></div><div id="stuRes"></div>';
 }
@@ -399,6 +399,8 @@ function findStu() {
     $('stuRes').innerHTML = !r.list.length ? '<div class="small" style="margin-top:6px">查無可折抵的組別。請確認姓名是否正確；部分團隊組別不適用學員優惠，如有疑問請洽教室。</div>'
       : '<div class="small" style="margin:8px 0 4px">請勾選要使用優惠的組別：</div>' + r.list.map(x => '<label style="display:flex;align-items:center;gap:8px;margin:6px 0;' + (x.used ? 'opacity:.45' : 'cursor:pointer') + '"><input type="checkbox" class="stuChk" style="width:18px;height:18px" value="' + esc(x.id) + '" data-label="' + esc(x.label) + '"' + (x.used ? ' disabled' : (r.list.filter(y => !y.used).length === 1 ? ' checked' : '')) + '>' + esc(x.label) + (x.used ? '（已使用過優惠）' : '') + '</label>').join('') +
         (r.list.some(x => !x.used) ? '<button type="button" style="margin-top:6px" onclick="applyStu()">套用學員優惠</button>' : '');
+    // 查到可用組別就自動全部套用（避免只查詢、忘了按套用）
+    if (r.list.some(x => !x.used)) { document.querySelectorAll('.stuChk').forEach(c => { if (!c.disabled) c.checked = true; }); applyStu(); }
   }).catch(e => { busy(false); toast('錯誤：' + e.message); });
 }
 function applyStu() {
@@ -601,6 +603,7 @@ function renderTickets() {
   });
   h += '</table>';
   if (t[0].combo) h += '<div class="small" style="margin-top:6px;color:var(--gold,#E8C46A)">✓ 已同時選購午場與晚場，票券金額再享 ' + Math.round(S.d.comboDiscount * 100) / 10 + ' 折</div>';
+  else if (S.d.comboDiscount > 0 && S.d.comboDiscount < 1) { const other = SHOWS.find(sh => !S.sel[sh].length); if (other) h += '<div style="margin-top:10px;padding:10px 12px;border:1px dashed rgba(255,216,107,.6);color:#FFD86B;font-size:14px;line-height:1.6">💡 也想看' + other + '嗎？<b>同一筆訂單</b>同時購買午場＋晚場，票券再享 ' + Math.round(S.d.comboDiscount * 100) / 10 + ' 折。<br><span class="small mute">分開下單無法享有合購優惠，可點上方「' + other + '」分頁一起選位。</span></div>'; }
   const errs = SHOWS.map(sh => { const e = validateRun(S.sel[sh], sh); return e ? sh + '：' + e : null; }).filter(Boolean);
   if (errs.length) h += '<div class="err small" style="margin-top:8px">' + errs.join('<br>') + '</div>';
   $('ticketList').innerHTML = h;
