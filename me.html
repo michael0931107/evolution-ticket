@@ -191,7 +191,15 @@ function save(oi) {
 
 let GAL_TARGET = null, GAL_FOLDERS = null, GAL_CUR = null, GAL_ITEMS = [], GAL_IDX = -1;
 const GAL_FILES = {}, GAL_REQ = {};
-const thumbUrl = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 300);
+const thumbUrl = (id, w) => 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id) + '=w' + (w || 300);
+const thumbAlt = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 300);
+/** 縮圖載入失敗：先改用備用網址，再隔幾秒重試，最多 3 次 */
+function imgRetry(el) {
+  const id = el.dataset.id, n = +(el.dataset.r || 0); if (!id || n >= 3) return;
+  el.dataset.r = n + 1;
+  if (n === 0) el.src = thumbAlt(id);
+  else setTimeout(() => { el.src = (n % 2 ? thumbUrl(id) : thumbAlt(id)) + (n % 2 ? '?r=' : '&r=') + n; }, 1500 * n);
+}
 function galStore(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 function galFoldersP() {
   if (GAL_FOLDERS) return Promise.resolve(GAL_FOLDERS);
@@ -252,7 +260,7 @@ function loadGal(fid) {
     const f = galFolder(fid) || {};
     $('galCount').innerHTML = (/^0\s*-\s*3/.test(f.name || '') ? '<div style="color:#FFD166;margin-bottom:4px">★ 0-3 為拍攝日所挑選之照片，已經精修完成，提供大家參考，也可選擇該照片。</div>' : '') + (items.length ? '共 ' + items.length + ' 張，點照片可放大確認' : '');
     $('gal').innerHTML = items.length
-      ? items.map((x, k) => '<div onclick="galOpenPv(' + k + ')"><img loading="lazy" decoding="async" alt="" src="' + thumbUrl(x[0]) + '"><span>' + esc(x[1]) + '</span></div>').join('')
+      ? items.map((x, k) => '<div onclick="galOpenPv(' + k + ')"><img loading="lazy" decoding="async" alt="" data-id="' + esc(x[0]) + '" onerror="imgRetry(this)" src="' + thumbUrl(x[0]) + '"><span>' + esc(x[1]) + '</span></div>').join('')
       : '<div class="mute" style="grid-column:1/-1">這個資料夾目前沒有照片</div>';
     $('modal').querySelector('.box').scrollTop = 0;
   }).catch(e => { if (GAL_CUR === fid) $('gal').innerHTML = '<div class="err" style="grid-column:1/-1">讀取失敗：' + esc(e.message) + '</div>'; });
@@ -262,7 +270,7 @@ function galOpenPv(k) {
   GAL_IDX = k;
   const pv = $('galPv');
   pv.innerHTML = '<div class="pvbox">' +
-    '<div class="pvimg" style="background-image:url(\'' + thumbUrl(x[0], 1200) + '\'),url(\'' + thumbUrl(x[0]) + '\')"></div>' +
+    '<div class="pvimg" style="background-image:url(\'' + thumbUrl(x[0], 1200) + '\'),url(\'' + thumbAlt(x[0], 1200) + '\'),url(\'' + thumbUrl(x[0]) + '\')"></div>' +
     '<div class="pvcode">' + esc(x[1]) + '<div class="small mute" style="font-family:\'Noto Sans TC\',sans-serif">' + (k + 1) + ' / ' + GAL_ITEMS.length + '</div></div>' +
     '<div class="pvbtns"><button class="ghost" onclick="galOpenPv(' + (k - 1) + ')"' + (k <= 0 ? ' disabled' : '') + '>‹ 上一張</button>' +
     '<button class="btn" onclick="galUse()">✓ 使用這張</button>' +
