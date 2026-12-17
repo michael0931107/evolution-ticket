@@ -357,7 +357,7 @@ function rowGapErr(row, idx, avail) {
 function priced() {
   const out = [];
   SHOWS.forEach(sh => {
-    const off = stuOffNow(); const el = stuEligible();
+    const off = stuOffFor(sh); const el = stuEligible();
     const t = S.sel[sh].map(k => ({ show: sh, key: k, zone: zoneOf(k), orig: S.d.prices[zoneOf(k)], stu: el.has(sh + '|' + k), base: Math.max(0, S.d.prices[zoneOf(k)] - (el.has(sh + '|' + k) ? off : 0)) })).sort((p, q) => q.base - p.base);
     t.forEach((x, i) => { x.price = (t.length >= 2 && i > 0) ? Math.round(x.base * S.d.discount) : x.base; out.push(x); });
   });
@@ -374,11 +374,23 @@ function lineAmt(p, q) {
 function tierText(p) { return p.tiers.map((v, k) => (k + 1) + ' 張 ' + money(v)).join('／') + '，之後每多 1 張 +' + money(p.extra); }
 function cartTotal() { return S.cart.reduce((s, c) => s + lineAmt(c, c.qty), 0); }
 const STU_MAX = 5; // 學員優惠：每筆訂單最多折抵張數
-function stuOffNow() { return (S.stuIds || []).length * Number(S.d.stuOff || 0); }
-/** 學員優惠適用的票：票價最高的前 STU_MAX 張 */
+const STU_MAX_PERSONS = 2; // 學員優惠：每筆訂單最多幾位學員（兄弟姊妹）
+const STU_CAP = 300; // 學員優惠：每張票最多折抵
+/** 學員優惠依場次：成發組別（S）折午場、公演組別（E）折晚場，每張最多折 STU_CAP */
+function stuOffFor(sh) {
+  const unit = Number(S.d.stuOff || 0); if (!(unit > 0)) return 0;
+  const n = (S.stuIds || []).filter(id => (/^E/i.test(id) ? SHOWS[1] : SHOWS[0]) === sh).length;
+  return Math.min(STU_CAP, n * unit);
+}
+function stuOffText() {
+  const p = SHOWS.filter(sh => stuOffFor(sh) > 0).map(sh => sh + '每張折 ' + money(stuOffFor(sh)));
+  return p.length ? p.join('、') : '（目前選的票沒有可折抵的場次）';
+}
+function stuPersons(labels) { const o = []; (labels || []).forEach(l => { const n = String(l).split('（')[0].replace(/\s/g, ''); if (n && o.indexOf(n) < 0) o.push(n); }); return o; }
+/** 學員優惠適用的票：有學員演出的場次中，票價最高的前 STU_MAX 張 */
 function stuEligible() {
   if (!(S.stuIds || []).length) return new Set();
-  const all = []; SHOWS.forEach(sh => S.sel[sh].forEach(k => all.push({ id: sh + '|' + k, p: S.d.prices[zoneOf(k)] })));
+  const all = []; SHOWS.forEach(sh => { if (stuOffFor(sh) > 0) S.sel[sh].forEach(k => all.push({ id: sh + '|' + k, p: S.d.prices[zoneOf(k)] })); });
   return new Set(all.sort((a, b) => b.p - a.p || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0, STU_MAX).map(x => x.id));
 }
 function stuText() { return (S.stuLabels || []).join('、'); }
@@ -390,15 +402,15 @@ function renderStu() {
   const has = (S.stuIds || []).length;
   const inputHtml = '<div style="display:flex;gap:6px"><input type="text" id="stuQ" placeholder="學員姓名，例如：王小明" style="flex:1;min-width:0" onkeydown="if(event.key===\'Enter\')findStu()"><button type="button" onclick="findStu()" style="white-space:nowrap">查詢</button></div><div id="stuRes"></div>';
   if (has) {
-    const n = Math.min(nT, STU_MAX);
-    let h = '<b style="color:#FFD86B">✅ 已套用（' + S.stuIds.length + ' 組）</b>：' + esc(stuText()) + '<br>' + n + ' 張票每張折 <b style="color:#FFD86B">' + money(stuOffNow()) + '</b>' + (nT > STU_MAX ? '（每筆最多折 ' + STU_MAX + ' 張，其餘不適用學員優惠）' : '') +
-      '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + (S.stuAdding ? '' : '<button type="button" style="padding:6px 12px" onclick="S.stuAdding=true;renderStu();setTimeout(()=>{const q=$(\'stuQ\');if(q)q.focus()},0)">＋ 再加一位學員（兄弟姊妹）</button>') +
+    const nE = priced().filter(x => x.stu).length;
+    let h = '<b style="color:#FFD86B">✅ 已套用（' + S.stuIds.length + ' 組）</b>：' + esc(stuText()) + '<br><b style="color:#FFD86B">' + esc(stuOffText()) + '</b>（共 ' + nE + ' 張適用）' + (priced().filter(x => stuOffFor(x.show) > 0).length > STU_MAX ? '<br><span class="small">每筆最多折 ' + STU_MAX + ' 張，其餘不適用學員優惠</span>' : '') +
+      '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + (S.stuAdding || stuPersons(S.stuLabels).length >= STU_MAX_PERSONS ? '' : '<button type="button" style="padding:6px 12px" onclick="S.stuAdding=true;renderStu();setTimeout(()=>{const q=$(\'stuQ\');if(q)q.focus()},0)">＋ 再加一位學員（兄弟姊妹）</button>') +
       '<button class="ghost" style="padding:6px 12px" onclick="clearStu()">全部取消</button></div>';
     if (S.stuAdding) h += '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #5a2a28"><div class="small" style="margin-bottom:6px">輸入另一位學員的本名（同一筆訂單的折扣會相加）：</div>' + inputHtml + '<div style="margin-top:6px"><a href="javascript:void 0" class="small" onclick="S.stuAdding=false;renderStu()">不加了</a></div></div>';
     else h += '<div class="small mute" style="margin-top:6px">若列出的組別不是本人，請按「全部取消」後重新輸入。</div>';
     box.innerHTML = h; return;
   }
-  box.innerHTML = '<div style="line-height:1.8;margin-bottom:10px">有參加<b>成發或公演</b>的學員，輸入<b>學員本名</b>就能折扣：<br>・每參加 1 組，每張票折 <b style="color:#FFD86B">' + money(off) + '</b>（參加 2 組就折 ' + money(off * 2) + '，以此類推）<br>・<b>兄弟姊妹一起購票</b>：查詢完第一位後，按「＋ 再加一位學員」輸入第二位，折扣會相加<br>・每筆訂單最多 ' + STU_MAX + ' 張票可折<br>・每位學員的每個組別只能用一次，用過就不能再用</div>' + inputHtml;
+  box.innerHTML = '<div style="line-height:1.8;margin-bottom:10px">有參加<b>成發或公演</b>的學員，輸入<b>學員本名</b>就能折扣：<br>・<b>成發組別折午場票、公演組別折晚場票</b>，每參加 1 組，該場每張票折 <b style="color:#FFD86B">' + money(off) + '</b>（同場參加 2 組就折 ' + money(off * 2) + '，每張最多折 ' + money(STU_CAP) + '）<br>・<b>兄弟姊妹一起購票</b>：查詢完第一位後，按「＋ 再加一位學員」輸入第二位，折扣會相加（每筆訂單最多 ' + STU_MAX_PERSONS + ' 位學員）<br>・每筆訂單最多 ' + STU_MAX + ' 張票可折<br>・每位學員的每個組別只能用一次，用過就不能再用</div>' + inputHtml;
 }
 function findStu() {
   const q = ($('stuQ').value || '').trim(); if (q.length < 2) return toast('請輸入學員姓名（至少 2 個字）');
@@ -417,8 +429,9 @@ function applyStu() {
   const ch = Array.from(document.querySelectorAll('.stuChk')).filter(x => x.checked && !x.disabled);
   if (!ch.length) return toast('請至少勾選一個組別');
   S.stuIds = S.stuIds || []; S.stuLabels = S.stuLabels || [];
+  if (stuPersons(S.stuLabels.concat(ch.map(x => x.dataset.label))).length > STU_MAX_PERSONS) return toast('每筆訂單最多使用 ' + STU_MAX_PERSONS + ' 位學員的優惠（兄弟姊妹一起購票）');
   ch.forEach(x => { if (S.stuIds.indexOf(x.value) < 0) { S.stuIds.push(x.value); S.stuLabels.push(x.dataset.label); } });
-  S.stuAdding = false; renderStu(); renderBar(); toast('已套用學員優惠：每張票折 ' + money(stuOffNow()));
+  S.stuAdding = false; renderStu(); renderBar(); toast('已套用學員優惠：' + stuOffText());
 }
 function clearStu() { S.stuIds = []; S.stuLabels = []; S.stuAdding = false; renderStu(); renderBar(); }
 function grandTotal() { return priced().reduce((s, t) => s + t.price, 0) + cartTotal(); }
@@ -480,7 +493,7 @@ function boot(d, me) {
     rule('05', '座位保留', '點選「下一步」後，座位將保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘可選擇延長。<br>若未回應、返回選位頁或重新整理網頁，座位將自動釋出。') +
     rule('06', '電子票券與領取', '確認收款後，Email 將寄出每張票的入場 QR Code，以及加購商品的領取 QR Code。<br>演出當天憑 QR Code 入場、領取票券贈品與加購商品。') +
     rule('07', '加購截止', '所有加購商品須於 <b>' + addonDL() + '</b> 前完成訂購，逾期恕無法於 1/2 當天領取。') +
-    (Number(d.stuOff) > 0 ? rule('08', '學員優惠', '參加成發或公演的學員，每參加 1 組，每張票折 ' + money(d.stuOff) + '（每筆訂單最多 5 張）。於第 2 步輸入<b>學員本名</b>即可套用，未輸入則不折扣；兄弟姊妹一起購票可輸入多位學員，折扣相加；每位學員的每個組別只能使用一次。例：午場 2 組＋晚場 1 組，每張票折 ' + money(d.stuOff * 3) + '。<br><span class="small">※ 午場以下組別不適用：JM女團、MIXCIN HER、THE MIXCIN、MIXCIN ZAZA、MIXCIN FLIPZY、MIXCIN GILDED、MIXCIN PASSION、MIXCIN BOSSy、MIXCIN SHERO、MIXCIN NOVA、MIXCIN WOW、(M1)M.X CORE、(M2)M.X VIBE、(M3)M.X RAGE、彤彤跳繩、饒舌說唱、唱跳女團（晚場 WONDERLAND 饒舌說唱、唱跳女團可折抵）。</span>') : '');
+    (Number(d.stuOff) > 0 ? rule('08', '學員優惠', '參加成發或公演的學員可享折扣：<b>成發組別折午場票、公演組別折晚場票</b>，每參加 1 組，該場每張票折 ' + money(d.stuOff) + '，每張最多折 ' + money(STU_CAP) + '（每筆訂單最多 5 張）。於第 2 步輸入<b>學員本名</b>即可套用，未輸入則不折扣；兄弟姊妹一起購票可輸入多位學員，折扣相加（每筆訂單最多 ' + STU_MAX_PERSONS + ' 位學員）；每位學員的每個組別只能使用一次。例：午場 2 組＋晚場 1 組，午場每張票折 ' + money(d.stuOff * 2) + '、晚場每張票折 ' + money(d.stuOff) + '。<br><span class="small">※ 午場以下組別不適用：JM女團、MIXCIN HER、THE MIXCIN、MIXCIN ZAZA、MIXCIN FLIPZY、MIXCIN GILDED、MIXCIN PASSION、MIXCIN BOSSy、MIXCIN SHERO、MIXCIN NOVA、MIXCIN WOW、(M1)M.X CORE、(M2)M.X VIBE、(M3)M.X RAGE、彤彤跳繩、饒舌說唱、唱跳女團（晚場 WONDERLAND 饒舌說唱、唱跳女團可折抵）。</span>') : '');
   $('zoneInfo').innerHTML = '<div class="rh">【各區票價與贈品】</div>' + ['A', 'B', 'C'].map(z => '<div class="zl"><b>' + z + ' 區　' + money(d.prices[z]) + '</b><div>' + (d.zoneInfo[z] ? esc(d.zoneInfo[z]) : '無贈品') + '</div></div>').join('') + photoNote();
   const b = d.bank;
   $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
@@ -951,7 +964,7 @@ function renderStep3() {
   let h = '<table><tr><th>項目</th><th>學員／照片檔號</th><th class="r">金額</th></tr>';
   t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + ((S.d.zoneInfo || {})[x.zone] ? '贈品：' + esc(S.d.zoneInfo[x.zone]) : '') + ((x.zone === 'A' || x.zone === 'B') ? '<br>團體海報：' + ((S.tposters || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tposters[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') + '<br>照片檔號：' + ((S.tcodes || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tcodes[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') : '') + '</td><td class="r">' + money(x.price) + '</td></tr>');
   S.cart.forEach(c => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + ' x' + c.qty + '</td><td>' + esc(c.student ? stuName(c.student) : '') + codesText(c) + '</td><td class="r">' + money(lineAmt(c, c.qty)) + '</td></tr>');
-  if ((S.stuIds || []).length && t.length) h += '<tr><td colspan="3" class="small" style="color:#FFD86B">🎓 學員優惠：' + esc(stuText()) + '，每張票已折 ' + money(stuOffNow()) + '</td></tr>';
+  if ((S.stuIds || []).length && t.length) h += '<tr><td colspan="3" class="small" style="color:#FFD86B">🎓 學員優惠：' + esc(stuText()) + '，' + esc(stuOffText()) + '</td></tr>';
   h += '<tr><td colspan="2"><b>應付總額</b></td><td class="r total">' + money(grandTotal()) + '</td></tr></table>';
   $('summary').innerHTML = h;
   $('bankAmt').textContent = money(grandTotal());
