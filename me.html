@@ -116,8 +116,8 @@ function badge(st) { const cls = st === '已付款' ? 'b-paid' : st === '待審�
 function render() {
   let h = '<div class="card who"><div>已登入：<b style="color:var(--txt)">' + esc(D.email) + '</b></div><a href="javascript:void(0)" onclick="switchAccount(\'\')" class="small">切換帳號</a></div>';
   h += '<div class="card small">' +
-    (D.photo && D.photo.deadline ? '<div style="font-size:15px;line-height:1.7;margin-bottom:8px;padding:10px 12px;border:1px solid rgba(255,209,102,.5)">⏰ <b>團體海報</b>與<b>照片檔號</b>請於 <b class="warn">' + esc(D.photo.deadline) + '</b> 前確認，<b>逾時無法修改</b>，未選好者小卡可能無法於 1/2 領取。' +
-      '<br><span class="small mute">此時間之後才下單的訂單為<b>第二批製作</b>' + (D.photo.deadline2 ? '（修改截止 ' + esc(D.photo.deadline2) + '）' : '') + '，<b>1/2 演出當天可能無法拿到贈品</b>；' + (D.photo.deadline2 ? esc(D.photo.deadline2) + ' 之後下單者，贈品於演出後製作，<b>1/2 當天無法領取，需於演出後領取</b>' : '') + '。每筆訂單的截止時間與批次標示在訂單上方。</span></div>' : '') +
+    (D.photo && D.photo.deadline ? '<div style="font-size:15px;line-height:1.7;margin-bottom:8px;padding:10px 12px;border:1px solid rgba(255,209,102,.5)">⏰ ' + esc(D.photo.deadline) + ' 前下單（第一批）的<b>團體海報</b>與<b>照片檔號</b>請於 <b class="warn">' + esc(D.photo.edit1 || D.photo.deadline) + '</b> 前確認，<b>逾時無法修改</b>，未選好者小卡可能無法於 1/2 領取。' +
+      '<br><span class="small mute">' + esc(D.photo.deadline) + ' 之後才下單的訂單為<b>第二批製作</b>' + (D.photo.deadline2 ? '（修改截止 ' + esc(D.photo.deadline2) + '）' : '') + '，<b>1/2 演出當天可能無法拿到贈品</b>；' + (D.photo.deadline2 ? esc(D.photo.deadline2) + ' 之後下單者，贈品於演出後製作，<b>1/2 當天無法領取，需於演出後領取</b>' : '') + '。每筆訂單的截止時間與批次標示在訂單上方。</span></div>' : '') +
     '按「挑選照片」→ 從下拉選單選自己的<b>組別</b> → 點照片放大確認 → 按「使用這張」帶入檔號。組別裡找不到，可在選單最下方切換到 <b>未挑小檔A</b>（正式拍攝日）、<b>未挑小檔B</b>（補拍日）、<b>選出小檔</b>（現場已與攝影師確認）。每一張挑一個檔號。<br>' +
     'A 區票券贈送的個人照電子檔與個人小卡吊飾組使用<b>同一張照片</b>，只需填一個檔號；加購的個人照每一張填一個檔號。檔號經我們確認後（顯示 🔒）就無法再修改。<br>A／B 區票券另送 <b>A4壓克力團體海報</b>：在票券下方的選單選組別（午場票選午場組別、晚場票選晚場組別），選了就會自動儲存。<br>※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。</div>';
   if (!D.orders.length) {

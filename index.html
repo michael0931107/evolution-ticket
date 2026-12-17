@@ -509,7 +509,7 @@ function photoNote() {
   const p = S.d && S.d.photo; if (!p || !p.deadline) return '';
   if (p.batch === 2) return '<div class="warn-note">📷 您的訂單為<b>第二批製作</b>，A／B 區贈品（團體海報、精修照、小卡）<b>1/2 演出當天可能無法拿到</b>。團體海報與照片請於 <b>' + esc(p.deadline2 || '另行公告的時間') + '</b> 前到「我的訂單」確認，逾時無法修改。</div>';
   if (p.batch === 3) return '<div class="warn-note">📷 目前下單的 A／B 區贈品（團體海報、精修照、小卡）將於<b>演出後製作，1/2 當天無法領取，需於演出後領取</b>。團體海報與照片請到「我的訂單」選擇' + (p.deadline3 ? '（截止 <b>' + esc(p.deadline3) + '</b>）' : '') + '。</div>';
-  return '<div class="warn-note">📷 團體海報與照片請於 <b>' + esc(p.deadline) + '</b> 前確認挑好（A／B 區贈品、加購的個人照／小卡），<b>逾時無法修改</b>，未選好者小卡可能無法於 1/2 領取。</div>';
+  return '<div class="warn-note">📷 團體海報與照片請於 <b>' + esc(p.edit1 || p.deadline) + '</b> 前確認挑好（A／B 區贈品、加購的個人照／小卡），<b>逾時無法修改</b>，未選好者小卡可能無法於 1/2 領取。</div>';
 }
 function copyTxt(t) { navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('已複製')); }
 
