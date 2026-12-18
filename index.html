@@ -358,7 +358,7 @@ function priced() {
   const out = [];
   SHOWS.forEach(sh => {
     const off = stuOffFor(sh); const el = stuEligible();
-    const t = S.sel[sh].map(k => ({ show: sh, key: k, zone: zoneOf(k), orig: S.d.prices[zoneOf(k)], stu: el.has(sh + '|' + k), base: Math.max(0, S.d.prices[zoneOf(k)] - (el.has(sh + '|' + k) ? off : 0)) })).sort((p, q) => q.base - p.base);
+    const t = S.sel[sh].map(k => ({ show: sh, key: k, zone: zoneOf(k), orig: zprice(sh, zoneOf(k)), stu: el.has(sh + '|' + k), base: Math.max(0, zprice(sh, zoneOf(k)) - (el.has(sh + '|' + k) ? off : 0)) })).sort((p, q) => q.base - p.base);
     t.forEach((x, i) => { x.price = (t.length >= 2 && i > 0) ? Math.round(x.base * S.d.discount) : x.base; out.push(x); });
   });
   const cd = Number(S.d.comboDiscount || 1);
@@ -390,7 +390,7 @@ function stuPersons(labels) { const o = []; (labels || []).forEach(l => { const 
 /** 學員優惠適用的票：有學員演出的場次中，票價最高的前 STU_MAX 張 */
 function stuEligible() {
   if (!(S.stuIds || []).length) return new Set();
-  const all = []; SHOWS.forEach(sh => { if (stuOffFor(sh) > 0) S.sel[sh].forEach(k => all.push({ id: sh + '|' + k, p: S.d.prices[zoneOf(k)] })); });
+  const all = []; SHOWS.forEach(sh => { if (stuOffFor(sh) > 0) S.sel[sh].forEach(k => all.push({ id: sh + '|' + k, p: zprice(sh, zoneOf(k)) })); });
   return new Set(all.sort((a, b) => b.p - a.p || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0, STU_MAX).map(x => x.id));
 }
 function stuText() { return (S.stuLabels || []).join('、'); }
@@ -437,8 +437,17 @@ function clearStu() { S.stuIds = []; S.stuLabels = []; S.stuAdding = false; rend
 function grandTotal() { return priced().reduce((s, t) => s + t.price, 0) + cartTotal(); }
 
 /* ---------- 初始化 ---------- */
+const MODE = 'normal';  // 'team'＝團員購票網站（午場每張折 teamOff、不含贈品）
+const TEAM = MODE === 'team';
+function tOff(sh) { return TEAM && sh === SHOWS[0] ? Number((S.d && S.d.teamOff) || 300) : 0; }
+function zprice(sh, z) { return Math.max(0, S.d.prices[z] - tOff(sh)); }
 let TOKEN = '';
 (function () {
+  // 團員網站登入後會先回到 index.html，依記號轉回 team.html
+  try {
+    if (TEAM) localStorage.setItem('evoTeamReturn', String(Date.now()));
+    else { const tr = Number(localStorage.getItem('evoTeamReturn') || 0); if (tr && Date.now() - tr < 30 * 60000 && /[?&]t=/.test(location.search)) { localStorage.removeItem('evoTeamReturn'); location.replace('team.html' + location.search); return; } }
+  } catch (e) { }
   const q = (new URLSearchParams(location.search).get('t') || '').replace(/[^A-Za-z0-9_\-.]/g, '');
   if (q) { try { sessionStorage.setItem('evoT', q); } catch (e) { } history.replaceState(null, '', location.pathname); }
   try { TOKEN = q || sessionStorage.getItem('evoT') || ''; } catch (e) { TOKEN = q; }
@@ -482,19 +491,23 @@ function boot(d, me) {
   $('whoBar').classList.remove('hide');
   $('myBtn').href = 'me.html?t=' + encodeURIComponent(TOKEN);
   $('bEmail').value = S.email;
-  ['A', 'B', 'C'].forEach(z => $('p' + z).textContent = money(d.prices[z]));
+  if (TEAM) { $('st2').textContent = '2 學員優惠'; document.title = '團員購票｜2027 MIXCIN EVOLUTION'; document.querySelector('header .eyebrow').textContent = '2027 MIXCIN · 團員專屬購票'; }
+  ['A', 'B', 'C'].forEach(z => $('p' + z).textContent = TEAM ? '午 ' + money(zprice(SHOWS[0], z)) + '／晚 ' + money(zprice(SHOWS[1], z)) : money(d.prices[z]));
   const midBanner = midLocked() ? '<div class="bigwarn">⚠️ 午場（冬季成果展）照片暫不開放選擇<div>午場形象照將於 <b>12/12（六）</b>拍攝，預計 <b>12/14（一）</b>開放選照片。<br>現在可以先完成購票，開放後請至「我的訂單」補選照片。</div></div>' : '';
   const rule = (n, t, b) => '<div class="rl"><div class="rn">' + n + '</div><div><b>' + t + '</b><div>' + b + '</div></div></div>';
-  $('rules').innerHTML = midBanner + '<div class="rh">【購票及選位須知】</div>' +
+  const teamBanner = TEAM ? '<div class="bigwarn">🎽 團員專屬購票頁<div><b>午場</b>每張票折 <b>' + money(tOff(SHOWS[0])) + '</b>（A／B／C 區 ' + ['A', 'B', 'C'].map(z => money(zprice(SHOWS[0], z))).join('／') + '），晚場維持原價；學員優惠、多張與午晚場合購折扣照常計算。<br>團員票<b>不含</b>團體海報、個人照電子檔與小卡，下單時不需選擇照片。</div></div>' : '';
+  $('rules').innerHTML = teamBanner + (TEAM ? '' : midBanner) + '<div class="rh">【購票及選位須知】</div>' +
     rule('01', '購票優惠', '同場次購買 2 張以上，最貴的一張原價，其餘皆享 ' + Math.round(d.discount * 100) / 10 + ' 折。' + (d.comboDiscount > 0 && d.comboDiscount < 1 ? '<br>同時購買午場與晚場票券，票券金額再享 ' + Math.round(d.comboDiscount * 100) / 10 + ' 折。' : '')) +
     rule('02', '選位規則', '每場每筆訂單最多購買 ' + d.maxPerShow + ' 張。可分成多組座位（不同排、不同區皆可），但不可在座位旁或兩組座位之間留下單一空位。') +
-    rule('03', 'A區贈品', '贈送個人精修電子照片＋個人小卡吊飾組，兩項贈品使用同一張照片，只需挑選一次。') +
-    rule('04', '照片挑選', '網頁照片為預覽小圖，最終將提供完整精修電子檔。<br>「0-3」資料夾為已完成精修的照片，也可直接選用。<br>※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。') +
+    (TEAM ? rule('03', '團員票', '本頁為團員價購票，所有票券<b>不含贈品</b>（團體海報、個人照電子檔、小卡）。') :
+    rule('03', 'A區贈品', '贈送個人精修電子照片＋個人小卡吊飾組，兩項贈品使用同一張照片，只需挑選一次。')) +
+    (TEAM ? '' : rule('04', '照片挑選', '網頁照片為預覽小圖，最終將提供完整精修電子檔。<br>「0-3」資料夾為已完成精修的照片，也可直接選用。<br>※ 若照片無法選擇，表示學員已選擇不公開露出。如有特殊需求，請由學員主動向教室提出申請。')) +
     rule('05', '座位保留', '點選「下一步」後，座位將保留 ' + d.holdMinutes + ' 分鐘，到期前 1 分鐘可選擇延長。<br>若未回應、返回選位頁或重新整理網頁，座位將自動釋出。') +
     rule('06', '電子票券與領取', '確認收款後，Email 將寄出每張票的入場 QR Code，以及加購商品的領取 QR Code。<br>演出當天憑 QR Code 入場、領取票券贈品與加購商品。') +
     rule('07', '加購截止', '所有加購商品須於 <b>' + addonDL() + '</b> 前完成訂購，逾期恕無法於 1/2 當天領取。') +
     (Number(d.stuOff) > 0 ? rule('08', '學員優惠', '參加成發或公演的學員可享折扣：<b>成發組別折午場票、公演組別折晚場票</b>，每參加 1 組，該場每張票折 ' + money(d.stuOff) + '，每張最多折 ' + money(STU_CAP) + '（每筆訂單最多 5 張）。於第 2 步輸入<b>學員本名</b>即可套用，未輸入則不折扣；兄弟姊妹一起購票可輸入多位學員，折扣相加（每筆訂單最多 ' + STU_MAX_PERSONS + ' 位學員）；每位學員的每個組別只能使用一次。例：午場 2 組＋晚場 1 組，午場每張票折 ' + money(d.stuOff * 2) + '、晚場每張票折 ' + money(d.stuOff) + '。<br><span class="small">※ 午場以下組別不適用：JM女團、MIXCIN HER、THE MIXCIN、MIXCIN ZAZA、MIXCIN FLIPZY、MIXCIN GILDED、MIXCIN PASSION、MIXCIN BOSSy、MIXCIN SHERO、MIXCIN NOVA、MIXCIN WOW、(M1)M.X CORE、(M2)M.X VIBE、(M3)M.X RAGE、彤彤跳繩、饒舌說唱、唱跳女團（晚場 WONDERLAND 饒舌說唱、唱跳女團可折抵）。</span>') : '');
-  $('zoneInfo').innerHTML = '<div class="rh">【各區票價與贈品】</div>' + ['A', 'B', 'C'].map(z => '<div class="zl"><b>' + z + ' 區　' + money(d.prices[z]) + '</b><div>' + (d.zoneInfo[z] ? esc(d.zoneInfo[z]) : '無贈品') + '</div></div>').join('') + photoNote();
+  $('zoneInfo').innerHTML = TEAM ? '<div class="rh">【團員票價】</div>' + ['A', 'B', 'C'].map(z => '<div class="zl"><b>' + z + ' 區</b><div>午場 ' + money(zprice(SHOWS[0], z)) + '／晚場 ' + money(zprice(SHOWS[1], z)) + '（不含贈品）</div></div>').join('')
+    : '<div class="rh">【各區票價與贈品】</div>' + ['A', 'B', 'C'].map(z => '<div class="zl"><b>' + z + ' 區　' + money(d.prices[z]) + '</b><div>' + (d.zoneInfo[z] ? esc(d.zoneInfo[z]) : '無贈品') + '</div></div>').join('') + photoNote();
   const b = d.bank;
   $('bank').innerHTML = '銀行：' + esc(b.bank) + '　分行：' + esc(b.branch) + '<br>戶名：' + esc(b.holder) +
     '<br>帳號：<b>' + esc(b.account) + '</b><button class="copy" onclick="copyTxt(\'' + esc(b.account) + '\')">複製</button>' +
@@ -622,10 +635,10 @@ function renderTickets() {
   if (!t.length) { $('ticketList').innerHTML = '<div class="mute">尚未選擇座位。點選上方座位圖選位，或不買票直接購買商品。</div>'; return; }
   let h = '<table><tr><th>場次</th><th>座位</th><th>區</th><th>贈品</th><th class="r">票價</th></tr>';
   t.forEach(x => {
-    const gift = (S.d.zoneInfo || {})[x.zone];
+    const gift = TEAM ? '' : (S.d.zoneInfo || {})[x.zone];
     h += '<tr><td>' + x.show + '</td><td>' + x.key + '</td><td>' + x.zone + '</td><td>' +
       '<span class="small' + (gift ? '' : ' mute') + '">' + (gift ? esc(gift) : '—') + '</span>' +
-      (x.zone === 'A' || x.zone === 'B' ? '<div class="small mute">下一步可挑選贈品照片</div>' : '') +
+      (!TEAM && (x.zone === 'A' || x.zone === 'B') ? '<div class="small mute">下一步可挑選贈品照片</div>' : '') +
       '</td><td class="r">' + (x.price !== x.orig ? '<s class="mute small">' + money(x.orig) + '</s> ' : '') + money(x.price) + '</td></tr>';
   });
   h += '</table>';
@@ -701,9 +714,9 @@ function midLocked() { return Date.now() < MID_PHOTO_OPEN; }
 function renderGift() {
   S.tcodes = S.tcodes || {}; S.tposters = S.tposters || {};
   const pb = (S.d.photo || {}).batch || 1;
-  $('batchNote').innerHTML = pb === 2 ? '<div class="warn-note" style="margin-top:10px">⚠️ 目前下單為<b>第二批製作</b>：贈品（團體海報、精修照、小卡）<b>1/2 演出當天可能無法拿到</b>。</div>'
+  $('batchNote').innerHTML = TEAM ? '' : pb === 2 ? '<div class="warn-note" style="margin-top:10px">⚠️ 目前下單為<b>第二批製作</b>：贈品（團體海報、精修照、小卡）<b>1/2 演出當天可能無法拿到</b>。</div>'
     : pb === 3 ? '<div class="warn-note" style="margin-top:10px">⚠️ 目前下單的贈品（團體海報、精修照、小卡）將於<b>演出後製作，1/2 當天無法領取，需於演出後領取</b>。</div>' : '';
-  const t = priced().filter(x => x.zone === 'A' || x.zone === 'B');
+  const t = TEAM ? [] : priced().filter(x => x.zone === 'A' || x.zone === 'B');
   $('giftCard').classList.toggle('hide', !t.length);
   $('giftList').innerHTML = t.map((x, k) => {
     const key = x.show + '|' + x.key; const id = 'tc_' + k;
@@ -962,7 +975,7 @@ function pickCode(code) {
 function renderStep3() {
   const t = priced();
   let h = '<table><tr><th>項目</th><th>學員／照片檔號</th><th class="r">金額</th></tr>';
-  t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + ((S.d.zoneInfo || {})[x.zone] ? '贈品：' + esc(S.d.zoneInfo[x.zone]) : '') + ((x.zone === 'A' || x.zone === 'B') ? '<br>團體海報：' + ((S.tposters || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tposters[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') + '<br>照片檔號：' + ((S.tcodes || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tcodes[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') : '') + '</td><td class="r">' + money(x.price) + '</td></tr>');
+  t.forEach(x => h += '<tr><td>' + x.show + '｜' + x.key + '（' + x.zone + ' 區）</td><td class="small mute">' + (TEAM ? '團員票（不含贈品）' : (S.d.zoneInfo || {})[x.zone] ? '贈品：' + esc(S.d.zoneInfo[x.zone]) : '') + (!TEAM && (x.zone === 'A' || x.zone === 'B') ? '<br>團體海報：' + ((S.tposters || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tposters[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') + '<br>照片檔號：' + ((S.tcodes || {})[x.show + '|' + x.key] ? '<b style="color:var(--txt)">' + esc(S.tcodes[x.show + '|' + x.key]) + '</b>' : '未選（購票後可到「我的訂單」補選）') : '') + '</td><td class="r">' + money(x.price) + '</td></tr>');
   S.cart.forEach(c => h += '<tr><td>' + esc(c.name) + (c.show ? '［' + c.show + '］' : '') + ' x' + c.qty + '</td><td>' + esc(c.student ? stuName(c.student) : '') + codesText(c) + '</td><td class="r">' + money(lineAmt(c, c.qty)) + '</td></tr>');
   if ((S.stuIds || []).length && t.length) h += '<tr><td colspan="3" class="small" style="color:#FFD86B">🎓 學員優惠：' + esc(stuText()) + '，' + esc(stuOffText()) + '</td></tr>';
   h += '<tr><td colspan="2"><b>應付總額</b></td><td class="r total">' + money(grandTotal()) + '</td></tr></table>';
@@ -978,7 +991,7 @@ function submit() {
   const tickets = priced().map(x => ({ show: x.show, key: x.key, code: (S.tcodes || {})[x.show + '|' + x.key] || '', poster: (S.tposters || {})[x.show + '|' + x.key] || '' }));
   const items = S.cart.map(c => ({ pid: c.pid, qty: c.qty, student: c.student, show: c.show, codes: c.codes || [] }));
   busy(true);
-  call('submitOrder', { token: TOKEN, holdId: S.holdId, tickets: tickets, items: items, buyer: buyer, students: priced().length ? (S.stuIds || []) : [] }).then(r => {
+  call('submitOrder', { token: TOKEN, holdId: S.holdId, tickets: tickets, items: items, buyer: buyer, students: priced().length ? (S.stuIds || []) : [], mode: TEAM ? 'team' : '' }).then(r => {
     busy(false);
     if (!r.ok) { if (r.relogin) { try { sessionStorage.removeItem('evoT'); } catch (e) { } return showGate(r.msg); } toast(r.msg); if (r.badPoster) { call('getInitData').then(d => { S.d.posters = d.posters; S.tposters = {}; go(2); }); return; } if (r.expired) { S.holdId = null; S.exp = 0; saveHold(); refreshSeats().then(() => go(1)); } return; }
     S.exp = 0; S.holdId = null; saveHold();
